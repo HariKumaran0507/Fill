@@ -1,0 +1,39 @@
+name: Core
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.3
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test --package-path FillCore -Xswiftc -warnings-as-errors 2>&1 | tee ci.log
+      - name: Publish errors
+        if: failure()
+        run: bash .github/publish-errors.sh
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The image's entrypoint is swiftlint; it has no git, so checkout runs on the host.
+      - run: docker run --rm -v "$PWD:/work" -w /work ghcr.io/realm/swiftlint:0.65.1 lint --strict 2>&1 | tee ci.log
+      - name: Publish errors
+        if: failure()
+        run: bash .github/publish-errors.sh
