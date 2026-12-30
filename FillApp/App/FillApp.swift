@@ -11,8 +11,12 @@ struct FillApp: App {
     }
 }
 
+enum AppTab {
+    case today, shortcuts, week
+}
+
 private struct RootView: View {
-    let model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -22,6 +26,11 @@ private struct RootView: View {
                     Task { await model.refresh() }
                 } else if newPhase == .background {
                     model.stopRefreshing()
+                }
+            }
+            .onOpenURL { url in
+                if url.scheme == "fill", url.host() == "today" {
+                    model.tab = .today
                 }
             }
             .alert("Something went wrong", isPresented: isShowingError, presenting: model.errorMessage) { _ in
@@ -34,8 +43,22 @@ private struct RootView: View {
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .onboarding: SetupView(model: model)
-        case .ready: TodayView(model: model)
+        case .ready: tabs
         case .failed: StoreErrorView(model: model)
+        }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $model.tab) {
+            Tab("Today", systemImage: "drop.fill", value: AppTab.today) {
+                TodayView(model: model)
+            }
+            Tab("Shortcuts", systemImage: "square.grid.2x2", value: AppTab.shortcuts) {
+                SurfacesView(model: model)
+            }
+            Tab("Week", systemImage: "chart.bar.fill", value: AppTab.week) {
+                WeekView(model: model)
+            }
         }
     }
 

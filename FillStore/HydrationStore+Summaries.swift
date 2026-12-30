@@ -1,0 +1,98 @@
+import FillCore
+import Foundation
+import SwiftData
+
+/// What a widget shows from `date` on.
+struct WidgetState: Equatable, Sendable {
+    let date: Date
+    let loggedBottles: Double
+    let targetBottles: Double
+    let bottleOz: Double
+    let status: PaceStatus
+    /// 0...1 of the target.
+    let fraction: Double
+}
+
+// MARK: - Read-only summaries
+
+extension HydrationStore {
+    /// The last 7 dates. Past days use their frozen snapshots; today uses live values.
+    func week() throws -> WeekSummary {
+        try read { context -> WeekSummary in
+            let state = try load(context, inserting: false)
+            let today = state.window.dayKey
+            let keys = WeekSummary.dayKeys(endingAt: today, count: 7).map(\.rawValue)
+            let days = try context.fetch(
+                FetchDescriptor<DayContext>(predicate: #Predicate { keys.contains($0.dayKey) })
+            )
+            let logs = try context.fetch(
+                FetchDescriptor<DrinkLog>(predicate: #Predicate { keys.contains($0.dayKey) })
+            )
+            let logged = logs.reduce(into: [String: Double]()) { $0[$1.dayKey, default: 0] += $1.ouncesSnapshot }
+            var records = days.filter { $0.dayKey != today.rawValue }.map {
+                DayRecord(
+                    dayKey: DayKey(rawValue: $0.dayKey),
+                    loggedOz: logged[$0.dayKey] ?? 0,
+                    targetOz: $0.targetOzSnapshot,
+                    bottleOz: $0.bottleOzSnapshot
+                )
+            }
+            let target = state.target
+            records.append(DayRecord(
+                dayKey: today,
+                loggedOz: logged[today.rawValue] ?? 0,
+                targetOz: target.oz,
+                bottleOz: target.bottleOz
+            ))
+            return WeekSummary(
+                records: records,
+                today: today,
+                firstUse: try firstUse(context),
+                currentBottleOz: state.profile.bottleSizeOz
+            )
+        }
+    }
+
+    /// The widget timeline, or nil before setup is done. Never inserts or saves: widgets only read.
+    func widgetEntries() throws -> [WidgetState]? {
+        try read { context -> [WidgetState]? in
+            guard try storedProfile(context)?.hasCompletedOnboarding == true else { return nil }
+            let input = planInput(try load(context, inserting: false))
+            let dates = WidgetTimeline.dates(
+                now: input.now,
+                window: input.window,
+                target: input.target,
+                logs: input.logs,
+                mutedUntil: input.mutedUntil
+            )
+            return dates.map { date in
+                let isTomorrow = date >= input.window.end
+                let target = isTomorrow ? input.tomorrowTarget : input.target
+                let pace = HydrationEngine.pace(
+                    logs: isTomorrow ? [] : input.logs,
+                    target: target,
+                    window: isTomorrow ? input.tomorrowWindow : input.window,
+                    mutedUntil: isTomorrow ? nil : input.mutedUntil,
+                    now: date
+                )
+                return WidgetState(
+                    date: date,
+                    loggedBottles: pace.loggedBottles,
+                    targetBottles: target.bottles,
+                    bottleOz: target.bottleOz,
+                    status: pace.status,
+                    fraction: min(max(pace.loggedBottles / target.bottles, 0), 1)
+                )
+            }
+        }
+    }
+
+    private func firstUse(_ context: ModelContext) throws -> DayKey? {
+        var days = FetchDescriptor<DayContext>(sortBy: [SortDescriptor(\.dayKey)])
+        days.fetchLimit = 1
+        var logs = FetchDescriptor<DrinkLog>(sortBy: [SortDescriptor(\.dayKey)])
+        logs.fetchLimit = 1
+        let keys = [try context.fetch(days).first?.dayKey, try context.fetch(logs).first?.dayKey]
+        return keys.compactMap { $0 }.min().map { DayKey(rawValue: $0) }
+    }
+}

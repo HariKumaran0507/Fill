@@ -10,17 +10,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-intel-${{ github.ref }}
+  group: ios-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
   run:
     shell: bash
 
-# Intel runners start at once; GitHub reports arm64 Mac capacity constraints (docs/issues.md, 1).
 jobs:
   ios:
-    runs-on: macos-26-intel
+    # Can queue, but Intel is too slow for the UI tests (docs/issues.md, 4).
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
@@ -61,10 +61,15 @@ jobs:
         run: |
           mkdir Payload
           cp -R DerivedData/Build/Products/Release-iphoneos/Fill.app Payload/
+          widgets=Payload/Fill.app/PlugIns/FillWidgets.appex
+          # Nested code first: signing the app seals what is inside it.
+          codesign --force --sign - --entitlements FillWidgets/FillWidgets.entitlements "$widgets"
           codesign --force --sign - --entitlements FillApp/Fill.entitlements Payload/Fill.app
-          codesign -d --entitlements - --xml Payload/Fill.app | tee entitlements.plist
-          echo
-          grep -q group.com.harikumaran0507.fill entitlements.plist
+          for bundle in "$widgets" Payload/Fill.app; do
+            codesign -d --entitlements - --xml "$bundle" | tee entitlements.plist
+            echo
+            grep -q group.com.harikumaran0507.fill entitlements.plist
+          done
           zip -qry Fill.ipa Payload
       - name: Publish errors
         if: failure()

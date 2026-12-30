@@ -1,5 +1,8 @@
+import FillCore
 import Foundation
 import Observation
+import UserNotifications
+import WidgetKit
 
 /// Wall clock, shifted for UI tests and pinned while seeding their logs.
 @MainActor private final class AppClock {
@@ -26,19 +29,27 @@ import Observation
 
     private(set) var phase = Phase.onboarding
     private(set) var today: TodaySnapshot?
+    private(set) var week: WeekSummary?
     private(set) var profile = ProfileDraft()
     private(set) var notifications = NotificationState.allowed
     var errorMessage: String?
+    var tab = AppTab.today
 
     @ObservationIgnored var options: LaunchOptions
     @ObservationIgnored private let clock: AppClock
     @ObservationIgnored private let scheduler: NotificationScheduler
+    @ObservationIgnored private let reloadWidgets: @MainActor () -> Void
     @ObservationIgnored private var store: HydrationStore?
     @ObservationIgnored private var rescheduling: Task<Void, Never>?
     @ObservationIgnored private var ticker: Task<Void, Never>?
 
-    init(options: LaunchOptions = .current, center: any NotificationCenterClient = LiveNotificationCenter()) {
+    init(
+        options: LaunchOptions = .current,
+        center: any NotificationCenterClient = LiveNotificationCenter(),
+        reloadWidgets: @escaping @MainActor () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
+    ) {
         self.options = options
+        self.reloadWidgets = reloadWidgets
         clock = AppClock(start: options.now)
         scheduler = NotificationScheduler(center: center)
     }
@@ -50,6 +61,7 @@ import Observation
             let isOnboarded = try opened.hasCompletedOnboarding
             profile = try opened.profile()
             today = try isOnboarded ? opened.today() : nil
+            week = try isOnboarded ? opened.week() : nil
             phase = isOnboarded ? .ready : .onboarding
             opened.afterChange = { [weak self] in self?.storeDidChange() }
             store = opened
@@ -121,6 +133,11 @@ import Observation
     }
 
     func handleAction(_ identifier: String) async {
+        // A tap on the notification itself opens Today.
+        if identifier == UNNotificationDefaultActionIdentifier {
+            tab = .today
+            return
+        }
         let isLog = identifier == NotificationScheduler.logFullID
         guard isLog || identifier == NotificationScheduler.muteID else { return }
         start()
@@ -129,6 +146,25 @@ import Observation
         } else {
             muteTwoHours()
         }
+        await rescheduling?.value
+    }
+
+    /// For App Intents: throws when nothing was logged, and returns once the nudges are replanned.
+    /// A debounced tap is success.
+    func logFromIntent(_ amount: LogAmount, source: LogSource) async throws {
+        try await writeFromIntent { _ = try $0.log(amount, source: source) }
+    }
+
+    /// A log that is already gone is success.
+    func undoFromIntent(logID: UUID) async throws {
+        try await writeFromIntent { _ = try $0.undo(logID: logID) }
+    }
+
+    private func writeFromIntent(_ change: (HydrationStore) throws -> Void) async throws {
+        start()
+        // Before setup there is no bottle size to log.
+        guard let store, phase == .ready else { throw StoreError.unavailable }
+        try change(store)
         await rescheduling?.value
     }
 
@@ -176,6 +212,7 @@ import Observation
         if today?.drinks.contains(where: { !known.contains($0.id) }) == true {
             scheduler.clearDelivered()
         }
+        reloadWidgets()
     }
 
     private func reload() {
@@ -184,6 +221,7 @@ import Observation
             let isOnboarded = try store.hasCompletedOnboarding
             let draft = try store.profile()
             today = try isOnboarded ? store.today() : nil
+            week = try isOnboarded ? store.week() : nil
             profile = draft
             phase = isOnboarded ? .ready : .onboarding
         } catch {

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UserNotifications
 @testable import Fill
 
 @MainActor struct AppModelTests {
@@ -39,6 +40,15 @@ import Testing
         #expect(model.today?.drinks.isEmpty == true)
         #expect(model.today?.mutedUntil == nil)
         #expect(center.pending.isEmpty)
+    }
+
+    @Test func tappingTheNotificationOpensToday() async {
+        let model = makeModel()
+        model.start()
+        model.tab = .week
+        await model.handleAction(UNNotificationDefaultActionIdentifier)
+        #expect(model.tab == .today)
+        #expect(model.today?.drinks.isEmpty == true)
     }
 
     @Test func onlyLogsClearDelivered() {

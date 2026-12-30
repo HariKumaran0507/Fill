@@ -17,8 +17,10 @@ targets:
     sources:
       - FillApp
       - FillStore
+      - FillIntents
     dependencies:
       - package: FillCore
+      - target: FillWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.harikumaran0507.fill
@@ -30,11 +32,44 @@ targets:
       properties:
         CFBundleDisplayName: Fill
         FillAppGroupID: group.com.harikumaran0507.fill
+        CFBundleURLTypes:
+          - CFBundleURLName: com.harikumaran0507.fill
+            CFBundleURLSchemes:
+              - fill
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
     entitlements:
       path: FillApp/Fill.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.harikumaran0507.fill
+  FillWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - FillWidgets
+      - FillStore
+      - FillIntents
+      - FillApp/Components/Formatting.swift
+      # For AccentColor.
+      - FillApp/Resources/Assets.xcassets
+    dependencies:
+      - package: FillCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.harikumaran0507.fill.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: FillWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Fill
+        FillAppGroupID: group.com.harikumaran0507.fill
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FillWidgets/FillWidgets.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.harikumaran0507.fill

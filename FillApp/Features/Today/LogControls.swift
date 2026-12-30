@@ -38,6 +38,18 @@ struct LogControls: View {
     }
 
     private func label(_ title: String) -> some View {
-        Text(title).frame(maxWidth: .infinity, minHeight: 32)
+        BorderedLabel(title: title)
+    }
+}
+
+/// Accent text on the button's accent tint is too faint.
+private struct BorderedLabel: View {
+    @Environment(\.isEnabled) var isEnabled
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .foregroundStyle(isEnabled ? Color.primary : Style.secondaryText)
     }
 }

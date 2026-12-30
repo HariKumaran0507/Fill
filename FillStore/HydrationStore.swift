@@ -208,7 +208,7 @@ extension HydrationStore {
 // MARK: - Internals
 
 extension HydrationStore {
-    private func read<Value>(_ body: (ModelContext) throws -> Value) throws -> Value {
+    func read<Value>(_ body: (ModelContext) throws -> Value) throws -> Value {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         // Models do not keep their context alive.
@@ -251,7 +251,7 @@ extension HydrationStore {
         HydrationEngine.window(for: date, schedule: schedule, calendar: calendar())
     }
 
-    private func storedProfile(_ context: ModelContext) throws -> UserProfile? {
+    func storedProfile(_ context: ModelContext) throws -> UserProfile? {
         try context.fetch(FetchDescriptor<UserProfile>()).first
     }
 
@@ -266,8 +266,8 @@ extension HydrationStore {
         return try context.fetch(descriptor).first
     }
 
-    /// Today's records. A missing day is inserted but not saved.
-    private func load(_ context: ModelContext) throws -> DayState {
+    /// Today's records. A missing day is inserted but not saved; readers pass `inserting: false`.
+    func load(_ context: ModelContext, inserting: Bool = true) throws -> DayState {
         let stored = try storedProfile(context) ?? UserProfile()
         let moment = now()
         let current = window(at: moment, schedule: stored.schedule)
@@ -277,7 +277,7 @@ extension HydrationStore {
         let day = existing ?? DayContext(dayKey: current.dayKey.rawValue)
         if existing == nil {
             day.alcoholLastNight = drankYesterday
-            context.insert(day)
+            if inserting { context.insert(day) }
         }
         let text = current.dayKey.rawValue
         let logs = FetchDescriptor<DrinkLog>(
@@ -335,7 +335,7 @@ extension HydrationStore {
         }
     }
 
-    private func planInput(_ state: DayState) -> PlanInput {
+    func planInput(_ state: DayState) -> PlanInput {
         let tomorrow = window(at: state.window.end, schedule: state.profile.schedule)
         let tomorrowTarget = HydrationEngine.target(
             profile: state.profile.coreProfile,

@@ -33,6 +33,20 @@ enum Format {
     }
 }
 
+/// Shared with the widgets.
+extension PaceStatus {
+    var word: String {
+        switch self {
+        case .goalMet: "Goal reached!"
+        case .quietWindow: "Quiet window"
+        case .muted: "Muted"
+        case .behindPace: "Behind pace"
+        case .ahead: "Ahead"
+        case .onPace: "On pace"
+        }
+    }
+}
+
 struct PaceCopy: Equatable {
     let title: String
     let subtitle: String
@@ -56,13 +70,13 @@ struct PaceCopy: Equatable {
 
         switch status {
         case .goalMet:
-            title = "Goal reached!"
+            title = status.word
             subtitle = "No more nudges today"
         case .quietWindow:
-            title = "Quiet window"
+            title = status.word
             subtitle = notificationsOff ? off : "No nudges until morning"
         case .muted:
-            title = "Muted"
+            title = status.word
             if notificationsOff {
                 subtitle = off
             } else if let mutedUntil, mutedUntil < cutoff {
@@ -71,13 +85,13 @@ struct PaceCopy: Equatable {
                 subtitle = "No more nudges today"
             }
         case .behindPace:
-            title = "Behind pace (\(Format.number(abs(delta))) btl)"
+            title = "\(status.word) (\(Format.number(abs(delta))) btl)"
             subtitle = pending
         case .ahead:
-            title = "Ahead (+\(Format.number(abs(delta))) btl)"
+            title = "\(status.word) (+\(Format.number(abs(delta))) btl)"
             subtitle = pending
         case .onPace:
-            title = "On pace"
+            title = status.word
             subtitle = pending
         }
     }

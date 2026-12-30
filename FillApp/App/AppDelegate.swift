@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        IntentActions.log = { try await AppModel.shared.logFromIntent($0, source: $1) }
+        IntentActions.undo = { try await AppModel.shared.undoFromIntent(logID: $0) }
         AppModel.shared.start()
         return true
     }
