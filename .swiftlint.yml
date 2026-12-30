@@ -1,0 +1,55 @@
+excluded:
+  - .build
+  - FillCore/.build
+  - DerivedData
+  - build
+
+opt_in_rules:
+  - force_unwrapping
+
+force_unwrapping:
+  severity: error
+force_try:
+  severity: error
+force_cast:
+  severity: error
+
+identifier_name:
+  excluded:
+    - id
+    - oz
+
+custom_rules:
+  clock_in_core:
+    included: "FillCore/Sources/.*\\.swift"
+    regex: '\bDate(\.init)?\(\)|\bDate\.now\b|\bCalendar\.(current|autoupdatingCurrent)\b'
+    message: "FillCore takes now and Calendar as arguments."
+    severity: error
+  write_outside_store:
+    included: ".*\\.swift"
+    excluded: "FillStore/.*"
+    regex: '\b\w*[cC]ontext[?!]?\s*\.\s*(insert|delete|save)\b'
+    message: "Only HydrationStore (FillStore/) writes data."
+    severity: error
+  no_snooze:
+    included: ".*\\.swift"
+    regex: '(?i)snooze'
+    message: "There is no snooze anywhere; use mute."
+    severity: error
+  time_sensitive_outside_scheduler:
+    included: ".*\\.swift"
+    excluded: "FillApp/Services/NotificationScheduler\\.swift"
+    regex: '\btimeSensitive\b'
+    message: "Only NotificationScheduler may use timeSensitive."
+    severity: error
+  scheduling_outside_scheduler:
+    included: ".*\\.swift"
+    excluded: "FillApp/Services/NotificationScheduler\\.swift"
+    regex: '(UNUserNotificationCenter\.current\(\)|\b\w*[cC]enter[?!]?)\s*\.\s*add\s*\(|\bremoveAllPendingNotificationRequests\b'
+    message: "Only NotificationScheduler adds or removes pending notifications."
+    severity: error
+  no_networking:
+    included: ".*\\.swift"
+    regex: '\bURLSession\b|\bimport\s+(\w+\s+)?Network\b'
+    message: "The app makes no network calls."
+    severity: error

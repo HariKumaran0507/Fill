@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.3
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test --package-path FillCore -Xswiftc -warnings-as-errors 2>&1 | tee ci.log
+      - name: Publish errors
+        if: failure()
+        run: bash .github/publish-errors.sh
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The image's entrypoint is swiftlint; it has no git, so checkout runs on the host.
+      - run: docker run --rm -v "$PWD:/work" -w /work ghcr.io/realm/swiftlint:0.65.1 lint --strict 2>&1 | tee ci.log
+      - name: Publish errors
+        if: failure()
+        run: bash .github/publish-errors.sh
+
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Test
+        run: |
+          udid=$(xcrun simctl list devices available --json |
+            jq -r '[.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-")) | .value[]
+                    | select(.name | startswith("iPhone"))] | last | .udid // empty')
+          if [ -z "$udid" ]; then
+            echo "No available iPhone simulator" >&2
+            exit 1
+          fi
+          xcodebuild test -project Fill.xcodeproj -scheme Fill \
+            -destination "platform=iOS Simulator,id=$udid" \
+            -resultBundlePath TestResults.xcresult 2>&1 | tee ci.log
+      - name: Publish errors
+        if: failure()
+        run: bash .github/publish-errors.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: TestResults
+          path: TestResults.xcresult
+
+  ipa:
+    runs-on: macos-26
+    needs: ios
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build unsigned Release
+        run: |
+          xcodebuild build -project Fill.xcodeproj -scheme Fill -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ci.log
+      - name: Ad hoc sign and package
+        run: |
+          mkdir Payload
+          cp -R DerivedData/Build/Products/Release-iphoneos/Fill.app Payload/
+          codesign --force --sign - --entitlements FillApp/Fill.entitlements Payload/Fill.app
+          codesign -d --entitlements - --xml Payload/Fill.app | tee entitlements.plist
+          echo
+          grep -q group.com.harikumaran0507.fill entitlements.plist
+          zip -qry Fill.ipa Payload
+      - name: Publish errors
+        if: failure()
+        run: bash .github/publish-errors.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Fill-ipa
+          path: Fill.ipa
+          if-no-files-found: error

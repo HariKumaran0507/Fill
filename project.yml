@@ -1,0 +1,78 @@
+name: Fill
+options:
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+packages:
+  FillCore:
+    path: FillCore
+targets:
+  Fill:
+    type: application
+    platform: iOS
+    sources:
+      - FillApp
+      - FillStore
+    dependencies:
+      - package: FillCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.harikumaran0507.fill
+        # Set on the target because XcodeGen's application preset would otherwise add iPad.
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: FillApp/Info.plist
+      properties:
+        CFBundleDisplayName: Fill
+        FillAppGroupID: group.com.harikumaran0507.fill
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    entitlements:
+      path: FillApp/Fill.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.harikumaran0507.fill
+  FillAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - FillAppTests
+    dependencies:
+      - target: Fill
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.harikumaran0507.fill.tests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+  FillUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - FillUITests
+    dependencies:
+      - target: Fill
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.harikumaran0507.fill.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Fill:
+    build:
+      targets:
+        Fill: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - FillAppTests
+        - FillUITests
+    archive:
+      config: Release
