@@ -10,17 +10,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-${{ github.ref }}
-  # Mac runners can queue for a long time, so a new push must not lose a place in line.
-  cancel-in-progress: false
+  group: ios-intel-${{ github.ref }}
+  cancel-in-progress: true
 
 defaults:
   run:
     shell: bash
 
+# Intel runners start at once; GitHub reports arm64 Mac capacity constraints (docs/issues.md, 1).
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
@@ -47,7 +47,7 @@ jobs:
           path: TestResults.xcresult
 
   ipa:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     needs: ios
     steps:
       - uses: actions/checkout@v7
