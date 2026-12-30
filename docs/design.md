@@ -203,6 +203,7 @@ next slot = max(floor, follow-up + interval at that time)
 - The wake + 30 min anchor is the day's first nudge and **counts** toward that spell's two. It is the one nudge that ignores pace, as §3 requires.
 - With no log yet today, the anchor is the first nudge.
 - At most 6 nudges are pending, plus tomorrow's anchor, which is always kept. iOS allows 64. Tomorrow's later nudges fill any unused places in the 6, assuming no logs (Q4).
+- With no log yet and a mute running past the anchor, the anchor waits for the mute to end. Fire times round up to the minute.
 - Every log, undo, mute, chip or profile change and every foreground removes all pending nudges and plans again. A log also clears delivered nudges.
 
 **Worked example.** Default profile, no logs, planned at 7:30 AM with cutoff 10:00 PM:
@@ -318,7 +319,7 @@ References are in `docs/reference/`. Their colours are placeholders I injected (
 | TOD-13 | Logged-today feed: amount, source, time |
 | TOD-14 | Empty: "No bottles logged yet" |
 | TOD-15 | Over target: the count keeps rising, slots stay full |
-| TOD-16 | Notifications off: banner with a link to Settings |
+| TOD-16 | Notifications off: banner. Links to Settings if denied; offers "Turn on nudges" if never asked. |
 | TOD-17 | Refreshes on foreground and at rollover while open |
 
 ### Profile sheet (v0.1). Reference: `profile.png`
@@ -393,7 +394,7 @@ References are in `docs/reference/`. Their colours are placeholders I injected (
 | APP-1 | Works offline. The app makes no network calls. |
 | APP-2 | Store cannot open: error screen with Retry. Data is never deleted automatically. |
 | APP-3 | A failed save shows an error and leaves the old value visible |
-| APP-4 | Fits an iPhone SE. Content scrolls; log buttons stay pinned at the bottom. |
+| APP-4 | Fits an iPhone SE. Content scrolls; log buttons stay pinned at the bottom, except at accessibility text sizes, where they scroll with the page so they cannot cover it. |
 | APP-5 | Dynamic Type, VoiceOver labels, 44 pt targets, contrast, Reduce Motion |
 | APP-6 | Dark mode |
 | APP-7 | Loading: local reads are fast, so there is no spinner. Widgets use the system placeholder. |

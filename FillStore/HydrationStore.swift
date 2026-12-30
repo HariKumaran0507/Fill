@@ -43,7 +43,7 @@ extension HydrationStore {
 
     func save(_ draft: ProfileDraft) throws {
         if let error = Self.validate(draft).first { throw error }
-        try read { context -> Void in
+        try read { context in
             let existing = try storedProfile(context)
             let stored = existing ?? UserProfile()
             if existing == nil { context.insert(stored) }

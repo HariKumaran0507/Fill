@@ -47,11 +47,12 @@ struct LiveNotificationCenter: NotificationCenterClient {
 
     func requestAuthorization() async throws -> Bool {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Bool, any Error>) in
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { @Sendable ok, error in
+            let center = UNUserNotificationCenter.current()
+            center.requestAuthorization(options: [.alert, .sound]) { @Sendable granted, error in
                 if let error {
                     continuation.resume(throwing: error)
                 } else {
-                    continuation.resume(returning: ok)
+                    continuation.resume(returning: granted)
                 }
             }
         }
