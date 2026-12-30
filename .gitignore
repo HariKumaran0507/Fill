@@ -1,0 +1,11 @@
+# Source material, kept private
+/ios_design_spec.pdf
+/hydration_prototype.html
+
+# Generated
+*.xcodeproj/
+.build/
+DerivedData/
+*.xcresult/
+*.ipa
+.DS_Store
