@@ -15,6 +15,8 @@ enum Style {
     static var screen: Color { Color(uiColor: .systemGroupedBackground) }
     static var card: Color { Color(uiColor: .secondarySystemGroupedBackground) }
     static var field: Color { Color(uiColor: .tertiarySystemFill) }
+    /// The system secondary label is about 3.4:1 on a card, below the 4.5:1 minimum.
+    static var secondaryText: Color { Color.primary.opacity(0.7) }
 }
 
 extension View {
@@ -22,6 +24,19 @@ extension View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.large)
             .background(Style.card, in: RoundedRectangle(cornerRadius: Style.radius))
+    }
+}
+
+/// Full-width label for a prominent button. The dark mode accent is too light for white text.
+struct ProminentLabel: View {
+    @Environment(\.isEnabled) var isEnabled
+    @Environment(\.colorScheme) var colorScheme
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .foregroundStyle(isEnabled ? (colorScheme == .dark ? Color.black : Color.white) : Style.secondaryText)
     }
 }
 

@@ -69,7 +69,7 @@ struct ProfileSheetView: View {
                 .accessibilityValue("\(draft.cutoffBufferMinutes) minutes")
             Text("Stops reminders before bedtime so you aren't chugging water right before sleep.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Style.secondaryText)
             FieldError(message: error)
         }
         .card()
@@ -77,12 +77,12 @@ struct ProfileSheetView: View {
 
     private var intensity: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            Text("Nudge intensity")
+            // A segmented control ignores Dynamic Type.
             Picker("Nudge intensity", selection: $draft.intensity) {
                 Text("Gentle").tag(NudgeIntensity.gentle)
                 Text("Firm").tag(NudgeIntensity.standard)
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.navigationLink)
             .frame(minHeight: Style.target)
         }
         .card()

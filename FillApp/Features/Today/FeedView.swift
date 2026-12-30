@@ -11,7 +11,7 @@ struct FeedView: View {
             if drinks.isEmpty {
                 Text("No bottles logged yet. Tap +1 Bottle to start.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Style.secondaryText)
                     .accessibilityIdentifier("today.feed.empty")
             } else {
                 ForEach(drinks) { drink in
@@ -30,7 +30,7 @@ struct FeedView: View {
             Text(Format.drink(bottles: drink.bottles, ounces: drink.ounces))
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("\(Format.source(drink.source)) · \(Format.time(drink.timestamp))")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Style.secondaryText)
         }
         .font(.subheadline)
         .monospacedDigit()

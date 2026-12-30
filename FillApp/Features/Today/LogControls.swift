@@ -12,7 +12,7 @@ struct LogControls: View {
             Button {
                 onLog(.full)
             } label: {
-                label("+1 Bottle (\(Format.ounces(bottleOz)) oz)").font(.headline)
+                ProminentLabel(title: "+1 Bottle (\(Format.ounces(bottleOz)) oz)").font(.headline)
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("today.addFull")

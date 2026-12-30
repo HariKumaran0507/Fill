@@ -126,7 +126,7 @@ class FlowTestCase: XCTestCase {
                 app.swipeDown()
             }
         }
-        XCTFail("\(identifier) cannot be reached", file: file, line: line)
+        XCTFail("\(identifier) cannot be reached; exists: \(target.exists)", file: file, line: line)
         return target
     }
 

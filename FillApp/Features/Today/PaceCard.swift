@@ -41,7 +41,7 @@ struct PaceCard: View {
                 }
                 Text(copy.subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Style.secondaryText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: trailing, spacing: Spacing.tiny) {
@@ -50,7 +50,7 @@ struct PaceCard: View {
                     .accessibilityIdentifier("today.fraction")
                 Text("\(Format.ounces(today.pace.loggedOz)) / \(Format.ounces(today.target.oz)) oz")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Style.secondaryText)
                     .accessibilityIdentifier("today.ounces")
             }
             .monospacedDigit()

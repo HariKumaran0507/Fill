@@ -30,7 +30,7 @@ struct CustomAmountSheet: View {
                         onAdd(ounces)
                         dismiss()
                     } label: {
-                        Text("Add").frame(maxWidth: .infinity, minHeight: 32)
+                        ProminentLabel(title: "Add")
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(ounces == nil)

@@ -26,7 +26,7 @@ struct TargetSection: View {
             .accessibilityIdentifier("profile.target")
             Text(draft.manualTargetOverrideOz == nil ? "Calculated from your profile" : "Set by you")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Style.secondaryText)
             FieldError(message: error)
             Button {
                 draft.manualTargetOverrideOz = nil
@@ -38,10 +38,11 @@ struct TargetSection: View {
             if target(today?.modifiers ?? DayModifiers()).oz > 200 {
                 Label {
                     Text("This is a high target. Drinking too much water can be harmful. Check with a doctor.")
-                        .accessibilityIdentifier("profile.caution")
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("profile.caution")
             }
         }
         .card()

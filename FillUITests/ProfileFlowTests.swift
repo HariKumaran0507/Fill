@@ -52,6 +52,7 @@ final class ProfileFlowTests: FlowTestCase {
         scrollTo("profile.target", in: app)
         XCTAssertFalse(element("profile.caution", in: app).exists)
         replaceText("profile.weight", with: "400", in: app)
+        app.toolbars.buttons["Done"].tap()
         scrollTo("profile.caution", in: app)
         keepScreenshot("Profile high target caution", of: app)
     }

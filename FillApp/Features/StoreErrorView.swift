@@ -18,7 +18,7 @@ struct StoreErrorView: View {
                 Button {
                     model.retry()
                 } label: {
-                    Text("Retry").frame(maxWidth: .infinity, minHeight: 32)
+                    ProminentLabel(title: "Retry")
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("storeError.retry")

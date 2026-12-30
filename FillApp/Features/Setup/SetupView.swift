@@ -39,7 +39,7 @@ struct SetupView: View {
         Button {
             isExplaining = true
         } label: {
-            Text("Continue").frame(maxWidth: .infinity, minHeight: 32)
+            ProminentLabel(title: "Continue")
         }
         .buttonStyle(.borderedProminent)
         .disabled(!errors.isEmpty)
@@ -61,7 +61,7 @@ struct SetupView: View {
                 finish()
             }
         } label: {
-            Text("Turn on nudges").frame(maxWidth: .infinity, minHeight: 32)
+            ProminentLabel(title: "Turn on nudges")
         }
         .buttonStyle(.borderedProminent)
         .disabled(isFinishing)

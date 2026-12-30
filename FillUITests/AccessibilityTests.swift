@@ -52,6 +52,11 @@ final class AccessibilityTests: FlowTestCase {
         keepScreenshot(name, of: app)
         // Report every issue, not only the first.
         continueAfterFailure = true
-        try app.performAccessibilityAudit()
+        // Every issue still fails; recording it here adds which element it is.
+        try app.performAccessibilityAudit { issue in
+            let label = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "unknown"
+            XCTFail("\(name): \(issue.compactDescription) | \(label)")
+            return true
+        }
     }
 }

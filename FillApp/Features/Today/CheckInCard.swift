@@ -67,7 +67,7 @@ struct CheckInCard: View {
                     .accessibilityAddTraits(.isHeader)
                 Text("Anything changing today's \(Format.number(today.target.bottles)) btl goal?")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Style.secondaryText)
             }
             Spacer()
             Button(action: onClose) {

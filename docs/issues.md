@@ -3,3 +3,5 @@
 | # | Date | Issue | Attempts | State |
 |---|---|---|---|---|
 | 1 | 2026-12-30 | macOS CI jobs queued from 12:40 UTC while Linux jobs started at once. Cause: GitHub capacity constraints on arm64 Macs, stated in its own job notice. The open GitHub incident was first blamed without evidence. | 1: probed other labels; Intel Macs started immediately. Moved the iOS workflow to `macos-26-intel`. | Fixed |
+| 2 | 2026-12-30 | First iOS run (765de0e): app compiles. Accessibility audits fail on contrast (Setup, Today, Profile) and Dynamic Type (Profile). | 1: darker secondary text and accent, dark-mode button text, segmented control replaced; audit now names elements | Testing |
+| 3 | 2026-12-30 | UI test cannot reach the high-target caution in Profile. | 1: identifier moved to the combined label; test closes the keyboard first | Testing |

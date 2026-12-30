@@ -21,7 +21,7 @@ struct BottleGrid: View {
                 Text("\(Format.ounces(target.bottleOz)) oz each")
             }
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Style.secondaryText)
             LazyVGrid(columns: columns, spacing: Spacing.small) {
                 ForEach(Array(1...max(count, 1)), id: \.self) { index in
                     BottleSlot(index: index, target: target, logged: logged) { onTap(index) }

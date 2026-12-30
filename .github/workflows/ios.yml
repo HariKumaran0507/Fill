@@ -48,7 +48,6 @@ jobs:
 
   ipa:
     runs-on: macos-26-intel
-    needs: ios
     steps:
       - uses: actions/checkout@v7
       - run: brew install xcodegen

@@ -32,7 +32,7 @@ struct SupplementToggles: View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: Spacing.tiny) {
                 Text(title)
-                Text(detail).font(.footnote).foregroundStyle(.secondary)
+                Text(detail).font(.footnote).foregroundStyle(Style.secondaryText)
             }
         }
         .frame(minHeight: Style.target)
