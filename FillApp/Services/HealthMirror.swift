@@ -132,6 +132,8 @@ struct LiveHealthClient: HealthClient {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var next: (drinks: [LoggedDrink], since: Date)?
     @ObservationIgnored private var worker: Task<Void, Never>?
+    /// HealthKit ignores a save whose version is not higher.
+    @ObservationIgnored private var lastVersion = 0
 
     init(client: any HealthClient = LiveHealthClient(), defaults: UserDefaults = .standard) {
         self.client = client
@@ -202,7 +204,7 @@ struct LiveHealthClient: HealthClient {
             let wanted = drinks.filter { $0.timestamp >= since }
             let gone = Set(existing.keys).subtracting(wanted.map(\.id))
             // Time based, so it still rises if an earlier sample could not be read back.
-            let now = Int(Date().timeIntervalSince1970 * 1000)
+            let now = max(Int(Date().timeIntervalSince1970 * 1000), lastVersion + 1)
             let changed = wanted.compactMap { drink -> HealthSample? in
                 let old = existing[drink.id]
                 // Unit conversion can move the last digits.
@@ -213,6 +215,7 @@ struct LiveHealthClient: HealthClient {
             // The switch may have been turned off during the read.
             guard isEnabled else { return .off }
             if !gone.isEmpty { try await client.delete(Array(gone)) }
+            lastVersion = max(now, changed.map(\.version).max() ?? 0)
             if !changed.isEmpty { try await client.save(changed) }
             return .active
         } catch {

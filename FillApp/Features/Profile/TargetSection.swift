@@ -28,13 +28,14 @@ struct TargetSection: View {
                 .font(.footnote)
                 .foregroundStyle(Style.secondaryText)
             FieldError(message: error)
-            Button {
-                draft.manualTargetOverrideOz = nil
-            } label: {
-                Text("Use calculated").frame(minHeight: Style.target)
+            if draft.manualTargetOverrideOz != nil {
+                Button {
+                    draft.manualTargetOverrideOz = nil
+                } label: {
+                    Text("Use calculated").frame(minHeight: Style.target)
+                }
+                .accessibilityIdentifier("profile.useCalculated")
             }
-            .disabled(draft.manualTargetOverrideOz == nil)
-            .accessibilityIdentifier("profile.useCalculated")
             if target(today?.modifiers ?? DayModifiers()).oz > 200 {
                 Label {
                     Text("This is a high target. Drinking too much water can be harmful. Check with a doctor.")

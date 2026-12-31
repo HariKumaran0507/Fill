@@ -119,7 +119,7 @@ class FlowTestCase: XCTestCase {
         let target = element(identifier, in: app)
         _ = target.waitForExistence(timeout: 3)
         for attempt in 0..<30 {
-            if target.exists && target.isHittable && isSettled(target) { return target }
+            if target.exists && target.isHittable && isSettled(target) && !isCovered(target, in: app) { return target }
             if attempt < 15 {
                 app.swipeUp()
             } else {
@@ -128,6 +128,14 @@ class FlowTestCase: XCTestCase {
         }
         XCTFail("\(identifier) cannot be reached; exists: \(target.exists)", file: file, line: line)
         return target
+    }
+
+    /// XCUITest calls a bottle hittable even when the pinned log buttons are drawn over it.
+    @MainActor
+    private func isCovered(_ target: XCUIElement, in app: XCUIApplication) -> Bool {
+        guard target.identifier.hasPrefix("today.slot.") else { return false }
+        let controls = element("today.addFull", in: app)
+        return controls.exists && target.frame.maxY > controls.frame.minY
     }
 
     /// A tap during a scroll only stops the scroll.
@@ -150,7 +158,11 @@ class FlowTestCase: XCTestCase {
         continueAfterFailure = true
         let tabBar = app.tabBars.firstMatch
         for pass in 1...(tabBar.exists ? 3 : 1) {
-            if pass > 1 { app.swipeUp() }
+            if pass > 1 {
+                app.swipeUp()
+                // Text still moving is measured against the wrong pixels.
+                Thread.sleep(forTimeInterval: 2)
+            }
             keepScreenshot("\(name) \(pass)", of: app)
             let fade = tabBar.exists ? tabBar.frame.minY - 80 : .infinity
             let bar = app.navigationBars.firstMatch

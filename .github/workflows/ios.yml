@@ -40,6 +40,18 @@ jobs:
       - name: Publish errors
         if: failure()
         run: bash .github/publish-errors.sh
+      - name: Publish screenshots 1
+        if: always()
+        continue-on-error: true
+        run: python3 .github/publish-shots.py 0
+      - name: Publish screenshots 2
+        if: always()
+        continue-on-error: true
+        run: python3 .github/publish-shots.py 1
+      - name: Publish screenshots 3
+        if: always()
+        continue-on-error: true
+        run: python3 .github/publish-shots.py 2
       - uses: actions/upload-artifact@v7
         if: always()
         with:
