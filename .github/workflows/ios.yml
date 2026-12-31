@@ -21,10 +21,10 @@ jobs:
   ios:
     # Can queue, but Intel is too slow for the UI tests (docs/issues.md, 4).
     runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - run: brew install xcodegen
-      - run: xcodegen generate
+      - run: bash .github/generate-project.sh
       - name: Test
         run: |
           udid=$(xcrun simctl list devices available --json |
@@ -48,10 +48,10 @@ jobs:
 
   ipa:
     runs-on: macos-26-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - run: brew install xcodegen
-      - run: xcodegen generate
+      - run: bash .github/generate-project.sh
       - name: Build unsigned Release
         run: |
           xcodebuild build -project Fill.xcodeproj -scheme Fill -configuration Release \
