@@ -119,7 +119,7 @@ class FlowTestCase: XCTestCase {
         let target = element(identifier, in: app)
         _ = target.waitForExistence(timeout: 3)
         for attempt in 0..<30 {
-            if target.exists && target.isHittable { return target }
+            if target.exists && target.isHittable && isSettled(target) { return target }
             if attempt < 15 {
                 app.swipeUp()
             } else {
@@ -128,6 +128,42 @@ class FlowTestCase: XCTestCase {
         }
         XCTFail("\(identifier) cannot be reached; exists: \(target.exists)", file: file, line: line)
         return target
+    }
+
+    /// A tap during a scroll only stops the scroll.
+    @MainActor
+    private func isSettled(_ target: XCUIElement) -> Bool {
+        for _ in 0..<20 {
+            let frame = target.frame
+            Thread.sleep(forTimeInterval: 0.1)
+            if target.frame == frame { return target.isHittable }
+        }
+        return false
+    }
+
+    /// Audits the page at the top, then further down, and fails for every issue with the element it is on.
+    /// Two system effects are left out: navigation bar buttons do not scale with Dynamic Type, and text
+    /// fading under the tab bar has low contrast. The second pass checks that text clear of the bar.
+    @MainActor
+    func audit(_ app: XCUIApplication, named name: String) throws {
+        // Report every issue, not only the first.
+        continueAfterFailure = true
+        let tabBar = app.tabBars.firstMatch
+        for pass in 1...(tabBar.exists ? 3 : 1) {
+            if pass > 1 { app.swipeUp() }
+            keepScreenshot("\(name) \(pass)", of: app)
+            let fade = tabBar.exists ? tabBar.frame.minY - 80 : .infinity
+            let bar = app.navigationBars.firstMatch
+            let barFrame = bar.exists ? bar.frame : .null
+            try app.performAccessibilityAudit { issue in
+                let frame = issue.element?.frame ?? .null
+                if issue.auditType == .dynamicType, !frame.isNull, barFrame.contains(frame) { return true }
+                if issue.auditType == .contrast, !frame.isNull, frame.maxY > fade { return true }
+                let label = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \(frame)" } ?? "unknown"
+                XCTFail("\(name) \(pass): \(issue.compactDescription) | \(label) | \(issue.detailedDescription)")
+                return true
+            }
+        }
     }
 
     @MainActor

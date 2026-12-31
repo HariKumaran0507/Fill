@@ -26,6 +26,7 @@ struct ProfileSheetView: View {
                         today: model.today,
                         error: errors["target"]
                     )
+                    HealthSection(health: model.health)
                     CalculationInfo()
                 }
                 .padding(Spacing.large)

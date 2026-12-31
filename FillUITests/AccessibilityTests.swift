@@ -46,17 +46,4 @@ final class AccessibilityTests: FlowTestCase {
         assertExists("profile.done", in: app)
         try audit(app, named: "Audit Profile")
     }
-
-    @MainActor
-    private func audit(_ app: XCUIApplication, named name: String) throws {
-        keepScreenshot(name, of: app)
-        // Report every issue, not only the first.
-        continueAfterFailure = true
-        // Every issue still fails; recording it here adds which element it is.
-        try app.performAccessibilityAudit { issue in
-            let label = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "unknown"
-            XCTFail("\(name): \(issue.compactDescription) | \(label)")
-            return true
-        }
-    }
 }

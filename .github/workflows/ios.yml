@@ -70,6 +70,8 @@ jobs:
             echo
             grep -q group.com.harikumaran0507.fill entitlements.plist
           done
+          # The app is last in the loop, so its entitlements are the ones left in the file.
+          grep -q com.apple.developer.healthkit entitlements.plist
           zip -qry Fill.ipa Payload
       - name: Publish errors
         if: failure()

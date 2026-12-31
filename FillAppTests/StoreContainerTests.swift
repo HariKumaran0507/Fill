@@ -30,6 +30,52 @@ struct StoreContainerTests {
         #expect(StoreContainer.applicationGroups(inProvisioningProfile: profileData("")).isEmpty)
     }
 
+    private func temporaryFolder() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    private func logOne(in folder: URL) throws {
+        let store = HydrationStore(container: try StoreContainer.make(in: folder))
+        try store.save(ProfileDraft())
+        _ = try store.log(.full, source: .app)
+    }
+
+    private func drinkCount(in folder: URL) throws -> Int {
+        try ModelContext(StoreContainer.make(in: folder)).fetchCount(FetchDescriptor<DrinkLog>())
+    }
+
+    @Test func withoutASharedFolderTheAppKeepsItsOwnData() throws {
+        let own = try temporaryFolder().appending(path: "New/Folder")
+        let folder = try StoreContainer.folder(shared: nil, own: own, isExtension: false)
+        #expect(folder == own)
+        try logOne(in: folder)
+        #expect(try drinkCount(in: folder) == 1)
+    }
+
+    @Test func anExtensionNeverGetsItsOwnStore() throws {
+        let own = try temporaryFolder()
+        #expect(throws: StoreError.cannotOpen("no shared folder")) {
+            try StoreContainer.folder(shared: nil, own: own, isExtension: true)
+        }
+    }
+
+    @Test func historyMovesToANewSharedFolderOnce() throws {
+        let own = try temporaryFolder()
+        let shared = try temporaryFolder()
+        try logOne(in: own)
+        // Left by a copy that was cut short.
+        try Data("partial".utf8).write(to: shared.appending(path: "Fill.store-wal"))
+        #expect(try StoreContainer.folder(shared: shared, own: own, isExtension: false) == shared)
+        #expect(try drinkCount(in: shared) == 1)
+        #expect(try drinkCount(in: own) == 1)
+
+        try logOne(in: own)
+        _ = try StoreContainer.folder(shared: shared, own: own, isExtension: false)
+        #expect(try drinkCount(in: shared) == 1)
+    }
+
     @Test func opensAnEmptyInMemoryStore() throws {
         let container = try StoreContainer.make(inMemory: true)
         let reader = ModelContext(container)

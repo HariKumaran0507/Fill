@@ -6,6 +6,7 @@ struct FillWidgetBundle: WidgetBundle {
     var body: some Widget {
         FillHomeWidget()
         FillGlanceWidget()
+        FillLiveActivity()
     }
 }
 

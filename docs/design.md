@@ -96,7 +96,7 @@ The GitHub Mac runner builds an IPA file. You download it and install it from th
 | D20 | Age is collected but unused by the formula | Keep it, as the spec asks. The "How this is calculated" text says it does not change the target. |
 | D21 | The prototype rounds heat and alcohol ounces; the spec does not | Spec wins. Only the base is rounded. |
 | D22 | §2 gives no status before wake time | Treat as on pace. The first nudge is at wake + 30 min. |
-| D23 | Sideloading tools rename the App Group | Try the configured ID first. If it is missing, read the real one from the app's embedded provisioning profile. If neither works, show APP-2 instead of silently saving somewhere the widgets cannot read. |
+| D23 | Sideloading tools rename the App Group | Try the configured ID first. If it is missing, read the real one from the app's embedded provisioning profile. If neither works, the app saves in its own folder and says that widgets are unavailable (approved 2026-12-31). A later install that has the group copies the history across once. |
 | D24 | A fully unsigned build loses the list of capabilities the tool needs | CI signs the IPA ad hoc with its entitlements. The tool then re-signs it. |
 
 ## 4. Stack and architecture
@@ -360,7 +360,7 @@ References are in `docs/reference/`. Their colours are placeholders I injected (
 | QCK-1 | Small and medium Home Screen widgets with +1 Bottle |
 | QCK-2 | Circular and rectangular Lock Screen widgets that open the app |
 | QCK-3 | Widgets update at pace changes, cutoff, mute end and rollover |
-| QCK-4 | Widget before setup or on a read error: "Open Fill" |
+| QCK-4 | Widget before setup or on a read error: "Open Fill". Without an App Group: "Not available in this install". |
 | QCK-5 | Intent available to Shortcuts, Action Button and Back Tap |
 | QCK-6 | Shortcuts tab: previews and setup steps, including the metal-bottle NFC warning |
 | QCK-7 | Duplicate-tap protection |

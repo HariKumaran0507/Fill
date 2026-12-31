@@ -47,7 +47,7 @@ extension Surface {
         effort: "1 press and hold",
         summary: "For iPhone models that have an Action Button.",
         guides: [
-            Guide(title: "Set up the Action Button", steps: [
+            Guide(title: "How to set it up", steps: [
                 "Open Settings, then Action Button.",
                 "Swipe to Shortcut.",
                 "Tap Choose a Shortcut.",

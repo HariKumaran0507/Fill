@@ -39,6 +39,9 @@ private struct SurfaceCard: View {
                 .accessibilityHidden(true)
             Text(surface.summary)
                 .font(.subheadline)
+            if surface.id == "widgets", !StoreContainer.isShared {
+                FieldError(message: "Widgets can't show your progress in this install. Everything else still works.")
+            }
             ForEach(surface.guides) { guide in
                 disclosure(guide)
             }

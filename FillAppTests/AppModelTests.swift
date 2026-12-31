@@ -13,7 +13,7 @@ import UserNotifications
         options.inMemory = true
         options.onboarded = true
         options.storeFails = storeFails
-        return AppModel(options: options, center: center)
+        return AppModel(options: options, center: center, activities: FakeActivityClient())
     }
 
     @Test func logActionStartsStoreLogsAndReschedules() async {

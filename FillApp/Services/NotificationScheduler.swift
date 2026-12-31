@@ -1,3 +1,4 @@
+import FillCore
 import Foundation
 import UserNotifications
 
@@ -118,7 +119,7 @@ struct LiveNotificationCenter: NotificationCenterClient {
         // A newer schedule makes the rest of this one pointless.
         for item in schedule.requests where next == nil {
             do {
-                try await center.add(Self.request(for: item, timeSensitive: schedule.allowsTimeSensitive))
+                try await center.add(Self.request(for: item, in: schedule))
             } catch {
                 failure = error
             }
@@ -139,13 +140,19 @@ struct LiveNotificationCenter: NotificationCenterClient {
         )
     }
 
-    private static func request(for item: NudgeRequest, timeSensitive: Bool) -> UNNotificationRequest {
+    /// Bundled chimes, made by scripts/make_sounds.py.
+    static func soundName(for ordinal: PlannedNudge.Ordinal, intensity: NudgeIntensity) -> String {
+        intensity == .standard && ordinal == .followUp ? "nudge-firm.caf" : "nudge-soft.caf"
+    }
+
+    private static func request(for item: NudgeRequest, in schedule: NudgeSchedule) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = item.title
         content.body = item.body
-        content.sound = .default
+        let sound = soundName(for: item.nudge.ordinal, intensity: schedule.intensity)
+        content.sound = UNNotificationSound(named: UNNotificationSoundName(sound))
         content.categoryIdentifier = categoryID
-        content.interruptionLevel = timeSensitive ? .timeSensitive : .active
+        content.interruptionLevel = schedule.allowsTimeSensitive ? .timeSensitive : .active
 
         // Nudges are instants. UTC components keep them so across time-zone and daylight-saving changes.
         var calendar = Calendar(identifier: .gregorian)

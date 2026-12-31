@@ -37,11 +37,15 @@ targets:
             CFBundleURLSchemes:
               - fill
         UILaunchScreen: {}
+        NSSupportsLiveActivities: true
+        NSHealthUpdateUsageDescription: Fill saves the water you log to Apple Health.
+        NSHealthShareUsageDescription: Fill checks the water it saved, so it never adds it twice.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
     entitlements:
       path: FillApp/Fill.entitlements
       properties:
+        com.apple.developer.healthkit: true
         com.apple.security.application-groups:
           - group.com.harikumaran0507.fill
   FillWidgets:

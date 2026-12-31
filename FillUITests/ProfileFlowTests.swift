@@ -44,6 +44,21 @@ final class ProfileFlowTests: FlowTestCase {
         keepScreenshot("Today calculated target restored", of: app)
     }
 
+    /// The switch is not tapped: the Health permission sheet cannot be driven here.
+    @MainActor
+    func testHealthSectionIsReachable() {
+        let app = launch()
+        tap("today.profile", in: app)
+        scrollTo("profile.health.description", in: app)
+        assertExists("profile.health", in: app)
+        assertLabel(
+            "profile.health.description",
+            "Saves the water you log to Apple Health. Fill never counts water from other apps.",
+            in: app
+        )
+        keepScreenshot("HLT-1 Profile Health section", of: app)
+    }
+
     /// 400 lb gives 9.5 bottles, 228 oz, above the 200 oz caution line.
     @MainActor
     func testCautionAtHighTarget() {

@@ -53,7 +53,7 @@ final class TabFlowTests: FlowTestCase {
         let app = launch()
         openTab("Shortcuts", in: app)
         assertExists("surfaces.widgets", in: app)
-        try auditTab(app, named: "Audit Shortcuts")
+        try audit(app, named: "Audit Shortcuts")
     }
 
     @MainActor
@@ -61,7 +61,7 @@ final class TabFlowTests: FlowTestCase {
         let app = launch(at: "12:00", logs: [10, 20, 30])
         openTab("Week", in: app)
         assertExists("week.average", in: app)
-        try auditTab(app, named: "Audit Week")
+        try audit(app, named: "Audit Week")
     }
 
     @MainActor
@@ -69,18 +69,5 @@ final class TabFlowTests: FlowTestCase {
         let button = app.tabBars.buttons[name]
         XCTAssertTrue(button.waitForExistence(timeout: Self.timeout), "\(name) tab is missing")
         button.tap()
-    }
-
-    @MainActor
-    private func auditTab(_ app: XCUIApplication, named name: String) throws {
-        keepScreenshot(name, of: app)
-        // Report every issue, not only the first.
-        continueAfterFailure = true
-        // Every issue still fails; recording it here adds which element it is.
-        try app.performAccessibilityAudit { issue in
-            let label = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "unknown"
-            XCTFail("\(name): \(issue.compactDescription) | \(label)")
-            return true
-        }
     }
 }

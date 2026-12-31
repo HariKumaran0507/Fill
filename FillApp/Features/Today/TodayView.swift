@@ -23,6 +23,15 @@ struct TodayView: View {
             .padding(Spacing.large)
         }
         .background(Style.screen)
+        // Widget, shortcut and notification logs have other sources, so they stay silent.
+        .sensoryFeedback(.success, trigger: model.today?.drinks) { old, new in
+            guard let old, let new else { return false }
+            let before = Dictionary(uniqueKeysWithValues: old.map { ($0.id, $0.ounces) })
+            // A bottle-slot tap can also add water by enlarging an earlier drink.
+            return new.contains { drink in
+                before[drink.id].map { drink.ounces > $0 } ?? (drink.source == .app)
+            }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !typeSize.isAccessibilitySize, let today = model.today {
                 controls(today)

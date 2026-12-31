@@ -87,6 +87,35 @@ extension HydrationStore {
         }
     }
 
+    /// Logs since `recentStart(days:)`, oldest first. Selected by time, not day key: a travel or schedule
+    /// change can leave a stored key on the other side of that start, and Health would drop the drink.
+    func recentDrinks(days: Int) throws -> [LoggedDrink] {
+        let start = try recentStart(days: days)
+        return try read { context -> [LoggedDrink] in
+            let logs = FetchDescriptor<DrinkLog>(
+                predicate: #Predicate { $0.timestamp >= start },
+                sortBy: [SortDescriptor(\.timestamp)]
+            )
+            return try context.fetch(logs).map(\.drink)
+        }
+    }
+
+    /// When the oldest of the last `days` days began.
+    func recentStart(days: Int) throws -> Date {
+        try read { context -> Date in
+            let state = try load(context, inserting: false)
+            var window = state.window
+            for _ in 1..<max(days, 1) {
+                window = HydrationEngine.window(
+                    for: window.start.addingTimeInterval(-1),
+                    schedule: state.profile.schedule,
+                    calendar: state.calendar
+                )
+            }
+            return window.start
+        }
+    }
+
     private func firstUse(_ context: ModelContext) throws -> DayKey? {
         var days = FetchDescriptor<DayContext>(sortBy: [SortDescriptor(\.dayKey)])
         days.fetchLimit = 1

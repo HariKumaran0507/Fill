@@ -22,6 +22,11 @@ struct StoreErrorView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("storeError.retry")
+                if let code = model.failureCode {
+                    Text("Code: \(code)")
+                        .font(.footnote)
+                        .foregroundStyle(Style.secondaryText)
+                }
             }
             .multilineTextAlignment(.center)
             .padding(Spacing.huge)

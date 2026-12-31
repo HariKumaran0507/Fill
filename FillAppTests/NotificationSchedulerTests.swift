@@ -90,6 +90,13 @@ import UserNotifications
         #expect(center.pending.first?.content.interruptionLevel != .active)
     }
 
+    @Test func nudgesUseTheBundledChime() async throws {
+        let center = FakeCenter()
+        try await NotificationScheduler(center: center).reschedule(schedule([10]))
+        let chime = UNNotificationSound(named: UNNotificationSoundName("nudge-soft.caf"))
+        #expect(center.pending.first?.content.sound == chime)
+    }
+
     @Test(arguments: [UNAuthorizationStatus.denied, .notDetermined])
     func unauthorizedSchedulesNothing(status: UNAuthorizationStatus) async throws {
         let center = FakeCenter()

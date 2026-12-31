@@ -32,26 +32,36 @@ import WidgetKit
     private(set) var week: WeekSummary?
     private(set) var profile = ProfileDraft()
     private(set) var notifications = NotificationState.allowed
+    private(set) var failureCode: String?
     var errorMessage: String?
     var tab = AppTab.today
+
+    let health: HealthMirror
 
     @ObservationIgnored var options: LaunchOptions
     @ObservationIgnored private let clock: AppClock
     @ObservationIgnored private let scheduler: NotificationScheduler
     @ObservationIgnored private let reloadWidgets: @MainActor () -> Void
+    @ObservationIgnored private let liveActivity: LiveActivityController
     @ObservationIgnored private var store: HydrationStore?
+    @ObservationIgnored private var activitySync: Task<Void, Never>?
     @ObservationIgnored private var rescheduling: Task<Void, Never>?
     @ObservationIgnored private var ticker: Task<Void, Never>?
 
     init(
         options: LaunchOptions = .current,
         center: any NotificationCenterClient = LiveNotificationCenter(),
-        reloadWidgets: @escaping @MainActor () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
+        reloadWidgets: @escaping @MainActor () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
+        activities: any LiveActivityClient = SystemActivityClient(),
+        health: HealthMirror = HealthMirror()
     ) {
         self.options = options
         self.reloadWidgets = reloadWidgets
         clock = AppClock(start: options.now)
         scheduler = NotificationScheduler(center: center)
+        liveActivity = LiveActivityController(client: activities)
+        self.health = health
+        health.onEnable = { [weak self] in self?.submitHealth() }
     }
 
     func start() {
@@ -66,6 +76,7 @@ import WidgetKit
             opened.afterChange = { [weak self] in self?.storeDidChange() }
             store = opened
         } catch {
+            if case .cannotOpen(let code) = error as? StoreError { failureCode = code } else { failureCode = nil }
             phase = .failed
         }
     }
@@ -86,6 +97,7 @@ import WidgetKit
         storeDidChange()
         startRefreshing()
         await rescheduling?.value
+        await activitySync?.value
     }
 
     func stopRefreshing() {
@@ -147,17 +159,27 @@ import WidgetKit
             muteTwoHours()
         }
         await rescheduling?.value
+        await activitySync?.value
     }
 
-    /// For App Intents: throws when nothing was logged, and returns once the nudges are replanned.
-    /// A debounced tap is success.
+    /// For App Intents: throws when nothing was logged, and returns once the nudges are replanned and the
+    /// Live Activity is updated. A debounced tap is success.
     func logFromIntent(_ amount: LogAmount, source: LogSource) async throws {
         try await writeFromIntent { _ = try $0.log(amount, source: source) }
     }
 
-    /// A log that is already gone is success.
+    /// A log that is already gone is success. A late tap on a lingering Undo button deletes nothing.
     func undoFromIntent(logID: UUID) async throws {
-        try await writeFromIntent { _ = try $0.undo(logID: logID) }
+        try await writeFromIntent { store in
+            let drink = try store.recentDrinks(days: 2).first { $0.id == logID }
+            guard let drink,
+                  clock.now.timeIntervalSince(drink.timestamp) <= LiveActivityController.lateUndoLimit
+            else {
+                syncActivity()
+                return
+            }
+            _ = try store.undo(logID: logID)
+        }
     }
 
     private func writeFromIntent(_ change: (HydrationStore) throws -> Void) async throws {
@@ -166,29 +188,7 @@ import WidgetKit
         guard let store, phase == .ready else { throw StoreError.unavailable }
         try change(store)
         await rescheduling?.value
-    }
-
-    private func openStore() throws -> HydrationStore {
-        if options.storeFails { throw StoreError.unavailable }
-        let clock = self.clock
-        let zone = options.timeZone
-        let opened = HydrationStore(
-            container: try StoreContainer.make(inMemory: options.inMemory),
-            calendar: {
-                var calendar = Calendar.current
-                if let zone { calendar.timeZone = zone }
-                return calendar
-            },
-            now: { clock.now }
-        )
-        if options.onboarded { try opened.save(ProfileDraft()) }
-        let base = clock.now
-        defer { clock.pinned = nil }
-        for minutes in options.logMinutesAgo.sorted(by: >) {
-            clock.pinned = base.addingTimeInterval(-Double(minutes) * 60)
-            _ = try opened.log(.full, source: .app)
-        }
-        return opened
+        await activitySync?.value
     }
 
     /// A failed write leaves the old snapshot in place.
@@ -209,10 +209,30 @@ import WidgetKit
         // Replan first so the snapshot shows the new next nudge.
         replan()
         reload()
-        if today?.drinks.contains(where: { !known.contains($0.id) }) == true {
+        let added = today?.drinks.first { !known.contains($0.id) }
+        if added != nil {
             scheduler.clearDelivered()
         }
         reloadWidgets()
+        // iOS does not let a notification action start a Live Activity, so it must not end one to restart it.
+        syncActivity(mayRestart: added.map { $0.source != .notification } ?? false)
+        submitHealth()
+    }
+
+    private func syncActivity(mayRestart: Bool = false) {
+        guard store != nil else { return }
+        let now = clock.now
+        let state = today.map { FillActivityAttributes.ContentState($0, now: now) }
+        activitySync = liveActivity.submit(state, mayRestart: mayRestart, now: now)
+    }
+
+    private func submitHealth() {
+        guard let store, phase == .ready else { return }
+        do {
+            health.submit(try store.recentDrinks(days: 7), since: try store.recentStart(days: 7))
+        } catch {
+            errorMessage = Self.message(for: error)
+        }
     }
 
     private func reload() {
@@ -260,7 +280,37 @@ import WidgetKit
     private func tick() {
         let day = today?.window.dayKey
         reload()
-        if today?.window.dayKey != day { storeDidChange() }
+        if today?.window.dayKey != day {
+            storeDidChange()
+        } else {
+            // Ends the Live Activity when the cutoff passes with the app open.
+            syncActivity()
+        }
+    }
+}
+
+extension AppModel {
+    private func openStore() throws -> HydrationStore {
+        if options.storeFails { throw StoreError.unavailable }
+        let clock = self.clock
+        let zone = options.timeZone
+        let opened = HydrationStore(
+            container: try StoreContainer.make(inMemory: options.inMemory),
+            calendar: {
+                var calendar = Calendar.current
+                if let zone { calendar.timeZone = zone }
+                return calendar
+            },
+            now: { clock.now }
+        )
+        if options.onboarded { try opened.save(ProfileDraft()) }
+        let base = clock.now
+        defer { clock.pinned = nil }
+        for minutes in options.logMinutesAgo.sorted(by: >) {
+            clock.pinned = base.addingTimeInterval(-Double(minutes) * 60)
+            _ = try opened.log(.full, source: .app)
+        }
+        return opened
     }
 
     private static func message(for error: any Error) -> String {
@@ -269,7 +319,7 @@ import WidgetKit
             "Check \(field): \(reason)"
         case .saveFailed:
             "Couldn't save. Your earlier data is unchanged."
-        case .unavailable, nil:
+        case .unavailable, .cannotOpen, nil:
             "Fill can't reach its data right now."
         }
     }

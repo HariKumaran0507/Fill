@@ -18,7 +18,12 @@ import Testing
         options.onboarded = onboarded
         options.storeFails = storeFails
         let reloads = self.reloads
-        return AppModel(options: options, center: center, reloadWidgets: { reloads.count += 1 })
+        return AppModel(
+            options: options,
+            center: center,
+            reloadWidgets: { reloads.count += 1 },
+            activities: FakeActivityClient()
+        )
     }
 
     @Test func logsWithItsSourceThenDebouncesThenUndoes() async throws {
