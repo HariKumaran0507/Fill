@@ -86,7 +86,7 @@ import Testing
         mirror.onEnable = { calls += 1 }
         await mirror.setEnabled(true)
         #expect(calls == 1)
-        #expect(HealthMirror(client: client, defaults: defaults).state == .on)
+        #expect(HealthMirror(client: client, defaults: defaults).state == .active)
     }
 
     @Test func addsEditsAndDeletesWithoutDuplicates() async throws {
@@ -137,7 +137,7 @@ import Testing
         #expect(client.saves.isEmpty)
         client.canWrite = true
         await send([drink()], to: mirror)
-        #expect(mirror.state == .on)
+        #expect(mirror.state == .active)
         #expect(client.stored.count == 1)
     }
 
@@ -166,7 +166,7 @@ import Testing
         await send(drinks, to: mirror)
         #expect(mirror.state == .failed)
         await send(drinks, to: mirror)
-        #expect(mirror.state == .on)
+        #expect(mirror.state == .active)
         #expect(client.stored.count == 1)
     }
 

@@ -118,7 +118,7 @@ struct LiveHealthClient: HealthClient {
 /// Sends the water logged in Fill to Apple Health. Nothing is ever read from other apps.
 @MainActor @Observable final class HealthMirror {
     enum State {
-        case off, on, denied, unavailable, failed
+        case off, active, denied, unavailable, failed
     }
 
     private static let key = "healthMirrorEnabled"
@@ -141,7 +141,7 @@ struct LiveHealthClient: HealthClient {
             return
         }
         isEnabled = defaults.bool(forKey: Self.key)
-        if isEnabled { state = client.canWrite ? .on : .denied }
+        if isEnabled { state = client.canWrite ? .active : .denied }
     }
 
     func setEnabled(_ isOn: Bool) async {
@@ -167,7 +167,7 @@ struct LiveHealthClient: HealthClient {
         }
         defaults.set(true, forKey: Self.key)
         isEnabled = true
-        state = client.canWrite ? .on : .denied
+        state = client.canWrite ? .active : .denied
         onEnable?()
     }
 
@@ -214,7 +214,7 @@ struct LiveHealthClient: HealthClient {
             guard isEnabled else { return .off }
             if !gone.isEmpty { try await client.delete(Array(gone)) }
             if !changed.isEmpty { try await client.save(changed) }
-            return .on
+            return .active
         } catch {
             if Self.isMissingEntitlement(error) { return .unavailable }
             return client.canWrite ? .failed : .denied

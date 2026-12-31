@@ -31,7 +31,7 @@ struct HealthSection: View {
 
     private var message: String? {
         switch health.state {
-        case .off, .on: nil
+        case .off, .active: nil
         case .denied: "Turn on Water for Fill in the Health app"
         case .unavailable: "Not available in this install"
         case .failed: "Couldn't save to Apple Health. Fill will try again after your next change."

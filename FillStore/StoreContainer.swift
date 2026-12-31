@@ -28,10 +28,10 @@ enum StoreContainer {
         ))
     }
 
-    /// The shared folder, or the app's own when there is none. An extension never gets its own: it would show
-    /// an empty store as if it were the user's data.
     // shortcut: drinks logged in the own folder after the shared store exists are not merged. That needs an
     // install that loses the App Group and later regains it.
+    /// The shared folder, or the app's own when there is none. An extension never gets its own: it would show
+    /// an empty store as if it were the user's data.
     static func folder(shared: URL?, own: URL, isExtension: Bool) throws -> URL {
         guard let shared else {
             if isExtension { throw StoreError.cannotOpen("no shared folder") }
