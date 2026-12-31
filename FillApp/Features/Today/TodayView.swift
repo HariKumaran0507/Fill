@@ -9,6 +9,8 @@ struct TodayView: View {
     @State var showsCustom = false
     @State var isCheckInReopened = false
 
+    private var metric: Bool { model.profile.usesMetric }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.large) {
@@ -47,7 +49,7 @@ struct TodayView: View {
             ProfileSheetView(model: model)
         }
         .sheet(isPresented: $showsCustom) {
-            CustomAmountSheet { ounces in
+            CustomAmountSheet(metric: metric) { ounces in
                 model.log(.ounces(ounces))
             }
         }
@@ -63,20 +65,21 @@ struct TodayView: View {
         } else {
             CheckInPill(today: today) { isCheckInReopened = true }
         }
-        PaceCard(today: today, notificationsOff: model.notifications != .allowed)
-        BottleGrid(target: today.target, logged: today.pace.loggedBottles) { index in
+        PaceCard(today: today, notificationsOff: model.notifications != .allowed, metric: metric)
+        BottleGrid(target: today.target, logged: today.pace.loggedBottles, metric: metric) { index in
             model.tapSlot(index)
         }
         if typeSize.isAccessibilitySize {
             controls(today)
         }
-        FeedView(drinks: today.drinks)
+        FeedView(drinks: today.drinks, metric: metric)
     }
 
     private func controls(_ today: TodaySnapshot) -> some View {
         LogControls(
             bottleOz: today.target.bottleOz,
             canUndo: !today.drinks.isEmpty,
+            metric: metric,
             onLog: { model.log($0) },
             onUndo: { model.undoLast() },
             onCustom: { showsCustom = true }

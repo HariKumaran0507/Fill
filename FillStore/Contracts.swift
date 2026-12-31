@@ -75,4 +75,5 @@ struct NudgeSchedule: Equatable, Sendable {
     let bottleOz: Double
     let intensity: NudgeIntensity
     let allowsTimeSensitive: Bool
+    var usesMetric = false
 }

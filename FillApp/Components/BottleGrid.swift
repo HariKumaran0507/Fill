@@ -5,6 +5,7 @@ struct BottleGrid: View {
     @Environment(\.dynamicTypeSize) var typeSize
     let target: Target
     let logged: Double
+    let metric: Bool
     let onTap: (Int) -> Void
 
     private var count: Int { Int(target.bottles.rounded(.up)) }
@@ -18,7 +19,8 @@ struct BottleGrid: View {
                 if !typeSize.isAccessibilitySize {
                     Spacer()
                 }
-                Text("\(Format.ounces(target.bottleOz)) oz each")
+                Text("\(Format.amount(target.bottleOz, metric: metric)) each")
+                    .accessibilityLabel("\(Format.amount(target.bottleOz, metric: metric, spoken: true)) each")
             }
             .font(.footnote)
             .foregroundStyle(Style.secondaryText)

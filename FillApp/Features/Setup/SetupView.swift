@@ -31,7 +31,7 @@ struct SetupView: View {
 
     @ViewBuilder private var profileStep: some View {
         let errors = fieldErrors(draft)
-        ProfileFields(draft: $draft, errors: errors)
+        ProfileFields(draft: $draft, errors: errors, metricID: "setup.metric")
         SupplementToggles(draft: $draft)
         ForEach(["cutoff", "target"], id: \.self) { field in
             FieldError(message: errors[field])

@@ -10,35 +10,42 @@ func fieldErrors(_ draft: ProfileDraft) -> [String: String] {
     return result
 }
 
-/// Weight, age, bottle size, wake and sleep, shared by setup and Profile.
+/// Units, weight, age, bottle size, wake and sleep, shared by setup and Profile.
 struct ProfileFields: View {
     @Binding private var draft: ProfileDraft
     private let errors: [String: String]
+    private let metricID: String
     @State private var weightText: String
     @State private var ageText: String
     @FocusState private var isTyping: Bool
 
-    init(draft: Binding<ProfileDraft>, errors: [String: String]) {
+    init(draft: Binding<ProfileDraft>, errors: [String: String], metricID: String = "profile.metric") {
         _draft = draft
         self.errors = errors
-        _weightText = State(initialValue: Format.number(draft.wrappedValue.weightLbs))
-        _ageText = State(initialValue: String(draft.wrappedValue.age))
+        self.metricID = metricID
+        let current = draft.wrappedValue
+        _weightText = State(initialValue: Format.weightField(current.weightLbs, metric: current.usesMetric))
+        _ageText = State(initialValue: String(current.age))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
-            numberField("Weight (lb)", text: $weightText, keyboard: .decimalPad, field: "weight")
-            numberField("Age", text: $ageText, keyboard: .numberPad, field: "age")
-            bottlePicker
+            Toggle("Metric units (kg, mL)", isOn: $draft.usesMetric)
+                .frame(minHeight: Style.target)
+                .accessibilityLabel("Metric units, kilograms and milliliters")
+                .accessibilityIdentifier(metricID)
+            weightAndAge
+            BottlePicker(draft: $draft, error: errors["bottle"], isTyping: $isTyping)
             timePicker("Wake time", minutes: $draft.wakeMinutes)
             timePicker("Sleep time", minutes: $draft.sleepMinutes)
             FieldError(message: errors["sleep"])
         }
         .card()
         .onChange(of: weightText) { _, text in
-            // Unreadable input becomes 0 so validation rejects it instead of keeping the old value.
-            let value = Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
-            draft.weightLbs = value.isFinite ? value : 0
+            draft.weightLbs = Format.storedPounds(text, keeping: draft.weightLbs, metric: draft.usesMetric)
+        }
+        .onChange(of: draft.usesMetric) { _, metric in
+            weightText = Format.weightField(draft.weightLbs, metric: metric)
         }
         .onChange(of: ageText) { _, text in
             draft.age = Int(text) ?? 0
@@ -51,59 +58,23 @@ struct ProfileFields: View {
         }
     }
 
-    private func numberField(
-        _ title: String,
-        text: Binding<String>,
-        keyboard: UIKeyboardType,
-        field: String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.tiny) {
-            Text(title).font(.subheadline).accessibilityHidden(true)
-            TextField(title, text: text)
-                .keyboardType(keyboard)
-                .focused($isTyping)
-                .padding(.horizontal, Spacing.medium)
-                .frame(minHeight: Style.target)
-                .background(Style.field, in: RoundedRectangle(cornerRadius: Style.radius))
-                .accessibilityLabel(title)
-                .accessibilityIdentifier("profile.\(field)")
-            FieldError(message: errors[field])
-        }
-    }
-
-    private var bottlePicker: some View {
-        VStack(alignment: .leading, spacing: Spacing.tiny) {
-            Text("Bottle size (oz)").font(.subheadline)
-            AdaptiveStack {
-                ForEach([16, 24, 32, 40], id: \.self) { size in
-                    bottleButton(size)
-                }
-            }
-            FieldError(message: errors["bottle"])
-        }
-    }
-
-    private func bottleButton(_ size: Int) -> some View {
-        let isSelected = draft.bottleOz == Double(size)
-        return Button {
-            draft.bottleOz = Double(size)
-        } label: {
-            HStack(spacing: Spacing.tiny) {
-                if isSelected {
-                    Image(systemName: "checkmark").accessibilityHidden(true)
-                }
-                Text("\(size)")
-            }
-            .frame(maxWidth: .infinity, minHeight: Style.target)
-            .background(
-                isSelected ? Color.accentColor.opacity(0.25) : Style.field,
-                in: RoundedRectangle(cornerRadius: Style.radius)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(size) ounce bottle")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("profile.bottle.\(size)")
+    @ViewBuilder private var weightAndAge: some View {
+        NumberField(
+            title: draft.usesMetric ? "Weight (kg)" : "Weight (lb)",
+            text: $weightText,
+            keyboard: .decimalPad,
+            identifier: "profile.weight",
+            isTyping: $isTyping,
+            error: errors["weight"]
+        )
+        NumberField(
+            title: "Age",
+            text: $ageText,
+            keyboard: .numberPad,
+            identifier: "profile.age",
+            isTyping: $isTyping,
+            error: errors["age"]
+        )
     }
 
     private func timePicker(_ title: String, minutes: Binding<Int>) -> some View {

@@ -14,6 +14,46 @@ final class ProfileFlowTests: FlowTestCase {
         keepScreenshot("FLO-7 Today with 32 oz", of: app)
     }
 
+    /// 24 oz is 710 mL and the 108 oz target is 3194 mL.
+    @MainActor
+    func testMetricUnitsShowMilliliters() {
+        let app = launch()
+        tap("today.profile", in: app)
+        // A tap in the middle of the row misses the switch.
+        scrollTo("profile.metric", in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        keepScreenshot("Profile metric", of: app)
+        tap("profile.done", in: app)
+        assertToday("0 / 4.5", "0 / 3194 milliliters", in: app)
+        tap("today.addFull", in: app)
+        assertToday("1 / 4.5", "710 / 3194 milliliters", in: app)
+        keepScreenshot("Today metric", of: app)
+    }
+
+    /// A 20 oz bottle makes the target 5.5 bottles, 110 oz.
+    @MainActor
+    func testCustomBottleSize() {
+        let app = launch()
+        tap("today.profile", in: app)
+        tap("profile.bottle.custom", in: app)
+        replaceText("profile.bottle.field", with: "20", in: app)
+        keepScreenshot("Profile custom bottle", of: app)
+        tap("profile.done", in: app)
+        tap("today.addFull", in: app)
+        assertToday("1 / 5.5", "20 / 110 oz", in: app)
+    }
+
+    @MainActor
+    func testTooSmallCustomBottleIsRejected() {
+        let app = launch()
+        tap("today.profile", in: app)
+        tap("profile.bottle.custom", in: app)
+        replaceText("profile.bottle.field", with: "5", in: app)
+        assertEnabled("profile.done", false, in: app)
+        let message = app.staticTexts["Choose a bottle from 8 to 128 oz."]
+        XCTAssertTrue(message.waitForExistence(timeout: Self.timeout))
+        keepScreenshot("Profile 5 oz rejected", of: app)
+    }
+
     @MainActor
     func testCancelDiscardsChanges() {
         let app = launch()

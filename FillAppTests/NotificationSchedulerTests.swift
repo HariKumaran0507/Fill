@@ -81,6 +81,16 @@ import UserNotifications
         #expect(center.pending.first?.content.categoryIdentifier == "NUDGE")
     }
 
+    @Test(arguments: [(24.0, "Drank +710 mL"), (32.0, "Drank +946 mL")])
+    func actionTitleFollowsMetricSetting(bottleOz: Double, title: String) async throws {
+        let center = FakeCenter()
+        var metric = schedule([10], bottleOz: bottleOz)
+        metric.usesMetric = true
+        try await NotificationScheduler(center: center).reschedule(metric)
+        let category = try #require(center.categories.first)
+        #expect(category.actions.first?.title == title)
+    }
+
     @Test func interruptionLevelFollowsSetting() async throws {
         let center = FakeCenter()
         let scheduler = NotificationScheduler(center: center)

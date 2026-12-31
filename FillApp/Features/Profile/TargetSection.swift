@@ -14,8 +14,9 @@ struct TargetSection: View {
             Text("Daily target").font(.headline).accessibilityAddTraits(.isHeader)
             Stepper(
                 label: {
-                    Text("\(Format.number(baseline.bottles)) btl (\(Format.ounces(baseline.oz)) oz)")
+                    Text(Self.summary(baseline, metric: draft.usesMetric))
                         .monospacedDigit()
+                        .accessibilityLabel(Self.summary(baseline, metric: draft.usesMetric, spoken: true))
                 },
                 onIncrement: baseline.bottles < maxBottles
                     ? { setBottles(min(baseline.bottles + 0.5, maxBottles)) } : nil,
@@ -47,6 +48,10 @@ struct TargetSection: View {
             }
         }
         .card()
+    }
+
+    private static func summary(_ target: Target, metric: Bool, spoken: Bool = false) -> String {
+        "\(Format.number(target.bottles)) btl (\(Format.amount(target.oz, metric: metric, spoken: spoken)))"
     }
 
     private func setBottles(_ bottles: Double) {

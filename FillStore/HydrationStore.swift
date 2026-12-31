@@ -9,6 +9,8 @@ final class HydrationStore {
     var afterChange: (() -> Void)?
     /// Replaced by tests to make a save fail.
     var persist: @MainActor (ModelContext) throws -> Void = { try $0.save() }
+    /// Picks the units before a profile is saved. Replaced by tests.
+    var locale = Locale.autoupdatingCurrent
 
     private let container: ModelContainer
     private let calendar: () -> Calendar
@@ -36,8 +38,11 @@ extension HydrationStore {
 
     func profile() throws -> ProfileDraft {
         try read { context -> ProfileDraft in
-            let stored = try storedProfile(context) ?? UserProfile()
-            return stored.draft(on: window(at: now(), schedule: stored.schedule).dayKey)
+            let existing = try storedProfile(context)
+            let stored = existing ?? UserProfile()
+            var draft = stored.draft(on: window(at: now(), schedule: stored.schedule).dayKey)
+            if existing == nil { draft.usesMetric = locale.measurementSystem != .us }
+            return draft
         }
     }
 
@@ -54,28 +59,6 @@ extension HydrationStore {
             try commit(context)
         }
         afterChange?()
-    }
-
-    static func validate(_ draft: ProfileDraft) -> [StoreError] {
-        let minutes = 0..<1440
-        let awake = (draft.sleepMinutes - draft.wakeMinutes + 1440) % 1440
-        let cutoff = draft.cutoffBufferMinutes
-        let isTargetValid = draft.manualTargetOverrideOz.map { $0 >= 2 * draft.bottleOz && $0 <= 200 } ?? true
-        let checks: [(isValid: Bool, error: StoreError)] = [
-            ((80...400).contains(draft.weightLbs),
-             .invalid(field: "weight", reason: "Enter a weight from 80 to 400 lb.")),
-            ((14...100).contains(draft.age),
-             .invalid(field: "age", reason: "Enter an age from 14 to 100.")),
-            ((8...128).contains(draft.bottleOz),
-             .invalid(field: "bottle", reason: "Choose a bottle from 8 to 128 oz.")),
-            (minutes.contains(draft.wakeMinutes) && minutes.contains(draft.sleepMinutes) && awake >= 120,
-             .invalid(field: "sleep", reason: "Wake and sleep must be at least 2 hours apart.")),
-            ((30...180).contains(cutoff) && cutoff.isMultiple(of: 15),
-             .invalid(field: "cutoff", reason: "Choose 30 to 180 minutes, in steps of 15.")),
-            (isTargetValid,
-             .invalid(field: "target", reason: "The target must be from 2 bottles up to 200 oz."))
-        ]
-        return checks.filter { !$0.isValid }.map(\.error)
     }
 
     /// Stamps the 7 loading days when loading is switched on; an active run keeps its days.
@@ -108,7 +91,9 @@ extension HydrationStore {
     @discardableResult
     func log(_ amount: LogAmount, source: LogSource) throws -> LogOutcome {
         if case .ounces(let value) = amount, !(1...128).contains(value) {
-            throw StoreError.invalid(field: "ounces", reason: "Enter an amount from 1 to 128 oz.")
+            let metric = try profile().usesMetric
+            let limits = "\(Format.volumeLimits(1...128, metric: metric)) \(Format.unit(metric: metric))"
+            throw StoreError.invalid(field: "amount", reason: "Enter an amount from \(limits).")
         }
         return try change { context, state -> (LogOutcome, Bool) in
             if source != .app, let newest = try newestLog(context),
@@ -199,7 +184,8 @@ extension HydrationStore {
                 requests: plan.map { NudgeCopy.request(for: $0, input: input, calendar: state.calendar) },
                 bottleOz: state.profile.bottleSizeOz,
                 intensity: state.profile.intensity,
-                allowsTimeSensitive: state.profile.allowTimeSensitiveFocusBreakthrough
+                allowsTimeSensitive: state.profile.allowTimeSensitiveFocusBreakthrough,
+                usesMetric: state.profile.useMetric
             )
         }
     }

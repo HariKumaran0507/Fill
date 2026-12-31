@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FeedView: View {
     let drinks: [LoggedDrink]
+    let metric: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
@@ -27,7 +28,10 @@ struct FeedView: View {
 
     private func row(_ drink: LoggedDrink) -> some View {
         AdaptiveStack {
-            Text(Format.drink(bottles: drink.bottles, ounces: drink.ounces))
+            Text(Format.drink(bottles: drink.bottles, ounces: drink.ounces, metric: metric))
+                .accessibilityLabel(
+                    Format.drink(bottles: drink.bottles, ounces: drink.ounces, metric: metric, spoken: true)
+                )
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("\(Format.source(drink.source)) · \(Format.time(drink.timestamp))")
                 .foregroundStyle(Style.secondaryText)

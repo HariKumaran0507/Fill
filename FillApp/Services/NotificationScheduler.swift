@@ -111,7 +111,7 @@ struct LiveNotificationCenter: NotificationCenterClient {
     }
 
     private func apply(_ schedule: NudgeSchedule) async -> (any Error)? {
-        center.setCategories([Self.category(bottleOz: schedule.bottleOz)])
+        center.setCategories([Self.category(bottleOz: schedule.bottleOz, metric: schedule.usesMetric)])
         let status = await center.authorizationStatus()
         center.removeAllPending()
         guard status == .authorized || status == .provisional || status == .ephemeral else { return nil }
@@ -127,8 +127,8 @@ struct LiveNotificationCenter: NotificationCenterClient {
         return failure
     }
 
-    private static func category(bottleOz: Double) -> UNNotificationCategory {
-        let title = "Drank +\(String(format: "%g", bottleOz)) oz"
+    private static func category(bottleOz: Double, metric: Bool) -> UNNotificationCategory {
+        let title = "Drank +\(Format.volumeField(bottleOz, metric: metric)) \(Format.unit(metric: metric))"
         return UNNotificationCategory(
             identifier: categoryID,
             actions: [

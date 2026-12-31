@@ -5,6 +5,12 @@ struct PaceCard: View {
     @Environment(\.dynamicTypeSize) var typeSize
     let today: TodaySnapshot
     let notificationsOff: Bool
+    let metric: Bool
+
+    private var volumes: String {
+        let logged = Format.volume(today.pace.loggedOz, metric: metric)
+        return "\(logged) / \(Format.volume(today.target.oz, metric: metric))"
+    }
 
     private var copy: PaceCopy {
         PaceCopy(
@@ -48,9 +54,11 @@ struct PaceCard: View {
                 Text("\(Format.number(today.pace.loggedBottles)) / \(Format.number(today.target.bottles))")
                     .font(.largeTitle.bold())
                     .accessibilityIdentifier("today.fraction")
-                Text("\(Format.ounces(today.pace.loggedOz)) / \(Format.ounces(today.target.oz)) oz")
+                Text("\(volumes) \(Format.unit(metric: metric))")
                     .font(.subheadline)
                     .foregroundStyle(Style.secondaryText)
+                    // VoiceOver reads "oz" well, but not "mL".
+                    .accessibilityLabel("\(volumes) \(Format.unit(metric: metric, spoken: metric))")
                     .accessibilityIdentifier("today.ounces")
             }
             .monospacedDigit()

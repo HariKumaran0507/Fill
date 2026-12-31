@@ -17,8 +17,8 @@ enum Format {
         date.formatted(date: .omitted, time: .shortened)
     }
 
-    static func drink(bottles: Double, ounces value: Double) -> String {
-        "+\(number(bottles)) btl (\(ounces(value)) oz)"
+    static func drink(bottles: Double, ounces value: Double, metric: Bool = false, spoken: Bool = false) -> String {
+        "+\(number(bottles)) btl (\(amount(value, metric: metric, spoken: spoken)))"
     }
 
     static func source(_ source: LogSource) -> String {
@@ -30,6 +30,73 @@ enum Format {
         case .notification: "Notification"
         case .shortcut: "Shortcut"
         }
+    }
+}
+
+/// Amounts are stored in pounds and US fluid ounces; metric is only how they are shown and typed.
+extension Format {
+    static func unit(metric: Bool, spoken: Bool = false) -> String {
+        if metric { return spoken ? "milliliters" : "mL" }
+        return spoken ? "ounces" : "oz"
+    }
+
+    /// Whole ounces or milliliters, without the unit.
+    static func volume(_ value: Double, metric: Bool) -> String {
+        ounces(metric ? Units.milliliters(fromOunces: value) : value)
+    }
+
+    static func amount(_ value: Double, metric: Bool, spoken: Bool = false) -> String {
+        "\(volume(value, metric: metric)) \(unit(metric: metric, spoken: spoken))"
+    }
+
+    /// What an input shows for a stored weight.
+    static func weightField(_ pounds: Double, metric: Bool) -> String {
+        number(metric ? Units.kilograms(fromPounds: pounds) : pounds)
+    }
+
+    /// What an input shows for a stored volume.
+    static func volumeField(_ value: Double, metric: Bool) -> String {
+        number(metric ? Units.milliliters(fromOunces: value).rounded() : value)
+    }
+
+    /// Pounds after a field reads `text`. Text that still shows `pounds` keeps it exactly, so nothing drifts.
+    /// Unreadable text becomes 0, which validation rejects.
+    static func storedPounds(_ text: String, keeping pounds: Double, metric: Bool) -> Double {
+        if text == weightField(pounds, metric: metric) { return pounds }
+        let value = parse(text) ?? 0
+        return metric ? Units.pounds(fromKilograms: value) : value
+    }
+
+    /// Like `storedPounds`, for ounces.
+    static func storedOunces(_ text: String, keeping value: Double, metric: Bool) -> Double {
+        if text == volumeField(value, metric: metric) { return value }
+        return typedOunces(text, metric: metric) ?? 0
+    }
+
+    static func typedOunces(_ text: String, metric: Bool) -> Double? {
+        parse(text).map { metric ? Units.ounces(fromMilliliters: $0) : $0 }
+    }
+
+    /// Limits round inward, so every value a message calls allowed passes validation.
+    static func weightLimits(_ pounds: ClosedRange<Double>, metric: Bool) -> String {
+        guard metric else { return "\(number(pounds.lowerBound)) to \(number(pounds.upperBound))" }
+        let low = (Units.kilograms(fromPounds: pounds.lowerBound) * 10).rounded(.up) / 10
+        let high = (Units.kilograms(fromPounds: pounds.upperBound) * 10).rounded(.down) / 10
+        return "\(number(low)) to \(number(high))"
+    }
+
+    static func volumeLimits(_ limits: ClosedRange<Double>, metric: Bool) -> String {
+        guard metric else { return "\(number(limits.lowerBound)) to \(number(limits.upperBound))" }
+        let low = Units.milliliters(fromOunces: limits.lowerBound).rounded(.up)
+        return "\(number(low)) to \(volumeCeiling(limits.upperBound, metric: true))"
+    }
+
+    static func volumeCeiling(_ value: Double, metric: Bool) -> String {
+        number(metric ? Units.milliliters(fromOunces: value).rounded(.down) : value)
+    }
+
+    private static func parse(_ text: String) -> Double? {
+        Double(text.replacingOccurrences(of: ",", with: ".")).flatMap { $0.isFinite ? $0 : nil }
     }
 }
 

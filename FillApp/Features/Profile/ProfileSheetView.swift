@@ -21,13 +21,12 @@ struct ProfileSheetView: View {
                     SupplementToggles(draft: $draft)
                     cutoff(error: errors["cutoff"])
                     intensity
-                    TargetSection(
-                        draft: $draft,
-                        today: model.today,
-                        error: errors["target"]
-                    )
+                    // A half-typed bottle size has no target.
+                    if errors["bottle"] == nil {
+                        TargetSection(draft: $draft, today: model.today, error: errors["target"])
+                    }
                     HealthSection(health: model.health)
-                    CalculationInfo()
+                    CalculationInfo(metric: draft.usesMetric)
                 }
                 .padding(Spacing.large)
             }
