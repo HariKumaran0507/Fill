@@ -40,7 +40,7 @@ struct SupplementToggles: View {
         return Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: Spacing.tiny) {
                 Text("\(name) (+\(Format.amount(ounces, metric: metric)))")
-                    .accessibilityLabel("\(name) (+\(Format.amount(ounces, metric: metric, spoken: true)))")
+                    .accessibilityLabel("\(name) (+\(Format.amount(ounces, metric: metric, spoken: metric)))")
                 Text(detail).font(.footnote).foregroundStyle(Style.secondaryText)
             }
         }

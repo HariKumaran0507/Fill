@@ -20,7 +20,7 @@ struct BottleGrid: View {
                     Spacer()
                 }
                 Text("\(Format.amount(target.bottleOz, metric: metric)) each")
-                    .accessibilityLabel("\(Format.amount(target.bottleOz, metric: metric, spoken: true)) each")
+                    .accessibilityLabel("\(Format.amount(target.bottleOz, metric: metric, spoken: metric)) each")
             }
             .font(.footnote)
             .foregroundStyle(Style.secondaryText)

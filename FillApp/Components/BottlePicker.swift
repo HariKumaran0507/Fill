@@ -28,7 +28,7 @@ struct BottlePicker: View {
                     presetButton(size)
                 }
             }
-            choice("Custom", isSelected: isCustom) {
+            ChoiceButton(title: "Custom", isSelected: isCustom) {
                 text = Format.volumeField(draft.bottleOz, metric: draft.usesMetric)
                 isCustom = true
             }
@@ -60,29 +60,12 @@ struct BottlePicker: View {
 
     private func presetButton(_ size: Double) -> some View {
         let metric = draft.usesMetric
-        return choice(Format.volume(size, metric: metric), isSelected: !isCustom && draft.bottleOz == size) {
+        let isSelected = !isCustom && draft.bottleOz == size
+        return ChoiceButton(title: Format.volume(size, metric: metric), isSelected: isSelected) {
             draft.bottleOz = size
             isCustom = false
         }
         .accessibilityLabel("\(Format.amount(size, metric: metric, spoken: true)) bottle")
         .accessibilityIdentifier("profile.bottle.\(Int(size))")
-    }
-
-    private func choice(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.tiny) {
-                if isSelected {
-                    Image(systemName: "checkmark").accessibilityHidden(true)
-                }
-                Text(title)
-            }
-            .frame(maxWidth: .infinity, minHeight: Style.target)
-            .background(
-                isSelected ? Color.accentColor.opacity(0.25) : Style.field,
-                in: RoundedRectangle(cornerRadius: Style.radius)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

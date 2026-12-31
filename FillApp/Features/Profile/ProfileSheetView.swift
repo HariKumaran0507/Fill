@@ -77,13 +77,17 @@ struct ProfileSheetView: View {
 
     private var intensity: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
+            Text("Nudge intensity")
             // A segmented control ignores Dynamic Type.
-            Picker("Nudge intensity", selection: $draft.intensity) {
-                Text("Gentle").tag(NudgeIntensity.gentle)
-                Text("Firm").tag(NudgeIntensity.standard)
+            AdaptiveStack {
+                ForEach(NudgeIntensity.allCases, id: \.self) { choice in
+                    let title = choice == .gentle ? "Gentle" : "Firm"
+                    ChoiceButton(title: title, isSelected: draft.intensity == choice) {
+                        draft.intensity = choice
+                    }
+                    .accessibilityLabel("\(title) nudges")
+                }
             }
-            .pickerStyle(.navigationLink)
-            .frame(minHeight: Style.target)
         }
         .card()
     }

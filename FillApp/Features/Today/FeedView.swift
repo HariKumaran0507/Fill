@@ -30,7 +30,7 @@ struct FeedView: View {
         AdaptiveStack {
             Text(Format.drink(bottles: drink.bottles, ounces: drink.ounces, metric: metric))
                 .accessibilityLabel(
-                    Format.drink(bottles: drink.bottles, ounces: drink.ounces, metric: metric, spoken: true)
+                    Format.drink(bottles: drink.bottles, ounces: drink.ounces, metric: metric, spoken: metric)
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("\(Format.source(drink.source)) · \(Format.time(drink.timestamp))")

@@ -107,7 +107,7 @@ class FlowTestCase: XCTestCase {
         wait(for: element(identifier, in: app), toMatch: predicate, file: file, line: line)
     }
 
-    /// Scrolls down, then back up, until the element can be tapped.
+    /// Drags the page by its margin until the element can be tapped.
     @MainActor
     @discardableResult
     func scrollTo(
@@ -117,15 +117,19 @@ class FlowTestCase: XCTestCase {
         line: UInt = #line
     ) -> XCUIElement {
         let target = element(identifier, in: app)
-        _ = target.waitForExistence(timeout: 3)
-        for attempt in 0..<30 {
-            if target.exists && target.isHittable && isSettled(target) && !isCovered(target, in: app) { return target }
-            if attempt < 15 {
-                app.swipeUp()
-            } else {
-                app.swipeDown()
-            }
+        XCTAssertTrue(
+            target.waitForExistence(timeout: Self.timeout), "\(identifier) is missing", file: file, line: line
+        )
+        let margin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
+        for _ in 0..<30 {
+            guard target.exists else { break }
+            if target.isHittable && isSettled(target) && !isCovered(target, in: app) { return target }
+            // Aim for the upper middle, clear of the title bar and the pinned buttons.
+            let distance = app.frame.height * 0.4 - target.frame.midY
+            let step = min(max(distance, -300), 300)
+            margin.press(forDuration: 0.05, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: step)))
         }
+        keepScreenshot("Cannot reach \(identifier)", of: app)
         XCTFail("\(identifier) cannot be reached; exists: \(target.exists)", file: file, line: line)
         return target
     }
@@ -151,7 +155,7 @@ class FlowTestCase: XCTestCase {
 
     /// Audits the page at the top, then further down, and fails for every issue with the element it is on.
     /// Two system effects are left out: navigation bar buttons do not scale with Dynamic Type, and text
-    /// fading under the tab bar has low contrast. The second pass checks that text clear of the bar.
+    /// fading under the top or tab bar has low contrast. Another pass checks that text clear of the bars.
     @MainActor
     func audit(_ app: XCUIApplication, named name: String) throws {
         // Report every issue, not only the first.
@@ -167,10 +171,13 @@ class FlowTestCase: XCTestCase {
             let fade = tabBar.exists ? tabBar.frame.minY - 80 : .infinity
             let bar = app.navigationBars.firstMatch
             let barFrame = bar.exists ? bar.frame : .null
+            // At the top of the page nothing slides under the title bar.
+            let topFade = pass == 1 ? -CGFloat.infinity : (bar.exists ? barFrame.maxY + 90 : 60)
             try app.performAccessibilityAudit { issue in
                 let frame = issue.element?.frame ?? .null
                 if issue.auditType == .dynamicType, !frame.isNull, barFrame.contains(frame) { return true }
-                if issue.auditType == .contrast, !frame.isNull, frame.maxY > fade { return true }
+                let isFading = !frame.isNull && (frame.maxY > fade || frame.minY < topFade)
+                if issue.auditType == .contrast, isFading { return true }
                 let label = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \(frame)" } ?? "unknown"
                 XCTFail("\(name) \(pass): \(issue.compactDescription) | \(label) | \(issue.detailedDescription)")
                 return true

@@ -16,7 +16,7 @@ struct TargetSection: View {
                 label: {
                     Text(Self.summary(baseline, metric: draft.usesMetric))
                         .monospacedDigit()
-                        .accessibilityLabel(Self.summary(baseline, metric: draft.usesMetric, spoken: true))
+                        .accessibilityLabel(Self.summary(baseline, metric: draft.usesMetric, spoken: draft.usesMetric))
                 },
                 onIncrement: baseline.bottles < maxBottles
                     ? { setBottles(min(baseline.bottles + 0.5, maxBottles)) } : nil,

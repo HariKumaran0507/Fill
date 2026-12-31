@@ -48,10 +48,11 @@ final class ProfileFlowTests: FlowTestCase {
         tap("today.profile", in: app)
         tap("profile.bottle.custom", in: app)
         replaceText("profile.bottle.field", with: "5", in: app)
-        assertEnabled("profile.done", false, in: app)
         let message = app.staticTexts["Choose a bottle from 8 to 128 oz."]
         XCTAssertTrue(message.waitForExistence(timeout: Self.timeout))
         keepScreenshot("Profile 5 oz rejected", of: app)
+        // Asks for the button itself, in case the toolbar's container carries the same identifier.
+        wait(for: app.navigationBars.buttons["profile.done"], toMatch: NSPredicate(format: "enabled == false"))
     }
 
     @MainActor
