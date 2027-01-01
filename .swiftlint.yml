@@ -53,3 +53,8 @@ custom_rules:
     regex: '\bURLSession\b|\bimport\s+(\w+\s+)?Network\b'
     message: "The app makes no network calls."
     severity: error
+  backdrop_over_title:
+    included: ".*\\.swift"
+    regex: 'statusBarBackdrop\(\)[\s\S]*navigationTitle|navigationTitle[\s\S]*statusBarBackdrop\(\)'
+    message: "A navigation bar already covers the clock; the backdrop would hide its title."
+    severity: error
