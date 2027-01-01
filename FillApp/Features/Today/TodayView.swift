@@ -25,6 +25,7 @@ struct TodayView: View {
             .padding(Spacing.large)
         }
         .background(Style.screen)
+        .statusBarBackdrop()
         // Widget, shortcut and notification logs have other sources, so they stay silent.
         .sensoryFeedback(.success, trigger: model.today?.drinks) { old, new in
             guard let old, let new else { return false }

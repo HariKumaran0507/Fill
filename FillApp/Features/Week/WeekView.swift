@@ -22,6 +22,7 @@ struct WeekView: View {
             .padding(Spacing.large)
         }
         .background(Style.screen)
+        .statusBarBackdrop()
     }
 
     private func hasData(_ week: WeekSummary) -> Bool {

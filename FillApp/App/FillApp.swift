@@ -21,6 +21,7 @@ private struct RootView: View {
 
     var body: some View {
         content
+            .preferredColorScheme(model.options.isDark ? .dark : nil)
             .onChange(of: scenePhase, initial: true) { _, newPhase in
                 if newPhase == .active {
                     Task { await model.refresh() }

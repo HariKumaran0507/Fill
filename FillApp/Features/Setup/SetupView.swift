@@ -25,6 +25,7 @@ struct SetupView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Style.screen)
+        .statusBarBackdrop()
             .navigationTitle(isExplaining ? "Nudges" : "Set up Fill")
         }
     }

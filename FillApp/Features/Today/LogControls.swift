@@ -38,7 +38,7 @@ struct LogControls: View {
             .accessibilityLabel("+ Custom \(Format.unit(metric: metric, spoken: true))")
             .accessibilityIdentifier("today.custom")
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.plain)
     }
 
     private func label(_ title: String) -> some View {
@@ -46,14 +46,15 @@ struct LogControls: View {
     }
 }
 
-/// Accent text on the button's accent tint is too faint.
+/// The system bordered style is nearly invisible on the bar behind these buttons.
 private struct BorderedLabel: View {
-    @Environment(\.isEnabled) var isEnabled
     let title: String
 
     var body: some View {
         Text(title)
-            .frame(maxWidth: .infinity, minHeight: 32)
-            .foregroundStyle(isEnabled ? Color.primary : Style.secondaryText)
+            .padding(.horizontal, Spacing.medium)
+            .frame(maxWidth: .infinity, minHeight: Style.target)
+            .background(Style.button, in: Capsule())
+            .contentShape(Capsule())
     }
 }

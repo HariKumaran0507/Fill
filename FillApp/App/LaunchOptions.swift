@@ -7,6 +7,7 @@ struct LaunchOptions: Sendable {
     var onboarded = false
     var timeZone: TimeZone?
     var storeFails = false
+    var isDark = false
     var logMinutesAgo: [Int] = []
 
     static var current: LaunchOptions {
@@ -29,6 +30,7 @@ struct LaunchOptions: Sendable {
         options.onboarded = arguments.contains("-uiTestOnboarded")
         options.timeZone = value(after: "-uiTestTimeZone").flatMap { TimeZone(identifier: $0) }
         options.storeFails = arguments.contains("-uiTestStoreFails")
+        options.isDark = arguments.contains("-uiTestDark")
         options.logMinutesAgo = value(after: "-uiTestLogs")?.split(separator: ",").compactMap { Int($0) } ?? []
         return options
     }

@@ -153,6 +153,14 @@ class FlowTestCase: XCTestCase {
         return false
     }
 
+    /// iOS shows its own banners, such as the one for Apple Intelligence, over the app.
+    @MainActor
+    private func waitForNoBanner() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let banner = springboard.descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 20), "A system banner covers the app")
+    }
+
     /// Audits the page at the top, then further down, and fails for every issue with the element it is on.
     /// Two system effects are left out: navigation bar buttons do not scale with Dynamic Type, and text
     /// fading under the top or tab bar has low contrast. Another pass checks that text clear of the bars.
@@ -163,17 +171,20 @@ class FlowTestCase: XCTestCase {
         let tabBar = app.tabBars.firstMatch
         for pass in 1...(tabBar.exists ? 3 : 1) {
             if pass > 1 {
-                app.swipeUp()
+                let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
+                middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -300)))
                 // Text still moving is measured against the wrong pixels.
                 Thread.sleep(forTimeInterval: 2)
             }
+            waitForNoBanner()
             keepScreenshot("\(name) \(pass)", of: app)
             let fade = tabBar.exists ? tabBar.frame.minY - 80 : .infinity
             let bar = app.navigationBars.firstMatch
             let barFrame = bar.exists ? bar.frame : .null
             // At the top of the page nothing slides under the title bar.
             let topFade = pass == 1 ? -CGFloat.infinity : (bar.exists ? barFrame.maxY + 90 : 60)
-            try app.performAccessibilityAudit { issue in
+            // The other checks change the text size, which scrolls the page back to the top.
+            try app.performAccessibilityAudit(for: pass == 1 ? .all : .contrast) { issue in
                 let frame = issue.element?.frame ?? .null
                 if issue.auditType == .dynamicType, !frame.isNull, barFrame.contains(frame) { return true }
                 let isFading = !frame.isNull && (frame.maxY > fade || frame.minY < topFade)

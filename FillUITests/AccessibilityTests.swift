@@ -17,12 +17,28 @@ final class AccessibilityTests: FlowTestCase {
     }
 
     @MainActor
-    func testDarkMode() {
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
-        let app = launch(at: "12:00", logs: [30])
+    func testDarkMode() throws {
+        let app = launch(at: "12:00", logs: [30], extra: ["-uiTestDark"])
         assertToday("1 / 4.5", "24 / 108 oz", in: app)
-        keepScreenshot("Dark mode Today", of: app)
+        XCTAssertLessThan(try brightness(of: app), 0.4, "The screen is not dark")
+        try audit(app, named: "Audit Dark Today")
+        app.tabBars.buttons["Week"].tap()
+        assertExists("week.average", in: app)
+        try audit(app, named: "Audit Dark Week")
+    }
+
+    /// Mean of the screen, 0 for black and 1 for white.
+    @MainActor
+    private func brightness(of app: XCUIApplication) throws -> Double {
+        let image = try XCTUnwrap(app.screenshot().image.cgImage)
+        var pixel: UInt8 = 0
+        let context = try XCTUnwrap(CGContext(
+            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Double(try XCTUnwrap(context.data).load(as: UInt8.self)) / 255
     }
 
     @MainActor

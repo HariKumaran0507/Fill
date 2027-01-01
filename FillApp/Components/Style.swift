@@ -15,11 +15,19 @@ enum Style {
     static var screen: Color { Color(uiColor: .systemGroupedBackground) }
     static var card: Color { Color(uiColor: .secondarySystemGroupedBackground) }
     static var field: Color { Color(uiColor: .tertiarySystemFill) }
+    static var button: Color { Color(uiColor: .systemGray5) }
     /// The system secondary label is about 3.4:1 on a card, below the 4.5:1 minimum.
     static var secondaryText: Color { Color.primary.opacity(0.7) }
 }
 
 extension View {
+    /// Keeps scrolled content from running into the clock.
+    func statusBarBackdrop() -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(.bar)
+        }
+    }
+
     func card() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.large)

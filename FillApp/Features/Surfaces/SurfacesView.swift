@@ -18,6 +18,7 @@ struct SurfacesView: View {
             .padding(Spacing.large)
         }
         .background(Style.screen)
+        .statusBarBackdrop()
     }
 }
 
