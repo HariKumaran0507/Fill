@@ -4,6 +4,7 @@ import XCTest
 /// Default profile: 180 lb, 24 oz, wake 7:30, sleep 23:30, so cutoff 22:00 and target 4.5 bottles / 108 oz.
 class FlowTestCase: XCTestCase {
     static let timeout: TimeInterval = 10
+    private static let pinned = ["today.addFull", "today.addHalf", "today.undo", "today.custom"]
 
     /// `time` is UTC "HH:mm" on a fixed day; `logs` are full bottles logged that many minutes earlier.
     @MainActor
@@ -188,7 +189,9 @@ class FlowTestCase: XCTestCase {
                 let frame = issue.element?.frame ?? .null
                 if issue.auditType == .dynamicType, !frame.isNull, barFrame.contains(frame) { return true }
                 let isFading = !frame.isNull && (frame.maxY > fade || frame.minY < topFade)
-                if issue.auditType == .contrast, isFading { return true }
+                // The pinned log buttons always sit in that zone, in front of whatever fades.
+                let isPinned = Self.pinned.contains(issue.element?.identifier ?? "")
+                if issue.auditType == .contrast, isFading, !isPinned { return true }
                 let label = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \(frame)" } ?? "unknown"
                 XCTFail("\(name) \(pass): \(issue.compactDescription) | \(label) | \(issue.detailedDescription)")
                 return true

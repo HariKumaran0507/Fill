@@ -25,6 +25,25 @@ final class AccessibilityTests: FlowTestCase {
         app.tabBars.buttons["Week"].tap()
         assertExists("week.average", in: app)
         try audit(app, named: "Audit Dark Week")
+        app.tabBars.buttons["Shortcuts"].tap()
+        assertExists("surfaces.widgets", in: app)
+        try audit(app, named: "Audit Dark Shortcuts")
+    }
+
+    @MainActor
+    func testDarkProfile() throws {
+        let app = launch(extra: ["-uiTestDark"])
+        tap("today.profile", in: app)
+        assertExists("profile.done", in: app)
+        try audit(app, named: "Audit Dark Profile")
+    }
+
+    @MainActor
+    func testLargestTextWeekIsAList() {
+        let app = launch(at: "15:00", logs: [10, 1450], extra: Self.largestText)
+        app.tabBars.buttons["Week"].tap()
+        scrollTo("week.day.2026-03-10", in: app)
+        keepScreenshot("Largest text Week", of: app)
     }
 
     /// Mean of the screen, 0 for black and 1 for white.
@@ -45,6 +64,9 @@ final class AccessibilityTests: FlowTestCase {
         let app = launch(onboarded: false)
         assertExists("setup.continue", in: app)
         try audit(app, named: "Audit Setup")
+        tap("setup.continue", in: app)
+        assertExists("setup.enableNudges", in: app)
+        try audit(app, named: "Audit Setup Nudges")
     }
 
     @MainActor

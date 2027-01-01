@@ -34,11 +34,7 @@ private struct SurfaceCard: View {
             Text(surface.effort)
                 .font(.subheadline)
                 .foregroundStyle(Style.secondaryText)
-            Image(systemName: surface.symbol)
-                .font(.largeTitle)
-                .foregroundStyle(Style.secondaryText)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
+            SurfacePreview(surface: surface)
             Text(surface.summary)
                 .font(.subheadline)
             if surface.id == "widgets", let widgetFailure {

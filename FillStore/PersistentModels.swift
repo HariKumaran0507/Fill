@@ -206,4 +206,9 @@ struct DayState {
     var target: Target {
         HydrationEngine.target(profile: profile.coreProfile, modifiers: day.modifiers, dayKey: window.dayKey)
     }
+
+    /// Delivered nudges stay: they still count toward their dry spell if this change is undone.
+    func dropPendingNudges() {
+        day.history = day.history.filter { $0.fireDate <= now }
+    }
 }

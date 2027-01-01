@@ -6,6 +6,7 @@ struct HomeWidgetView: View {
     let state: WidgetState?
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if let state {
@@ -95,7 +96,9 @@ struct HomeWidgetView: View {
         }
         .accessibilityLabel("Log one bottle")
         if renderingMode == .fullColor {
+            // The dark mode accent is too light for white text.
             button.buttonStyle(.borderedProminent)
+                .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
         } else {
             button.buttonStyle(.bordered)
         }

@@ -46,6 +46,9 @@ struct TodayView: View {
         .onChange(of: model.today?.window.dayKey) {
             isCheckInReopened = false
         }
+        .onChange(of: model.today?.drinks.isEmpty) { _, isEmpty in
+            if isEmpty == false { isCheckInReopened = false }
+        }
         .sheet(isPresented: $showsProfile) {
             ProfileSheetView(model: model)
         }

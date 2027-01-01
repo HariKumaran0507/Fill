@@ -8,6 +8,9 @@ struct LaunchOptions: Sendable {
     var timeZone: TimeZone?
     var storeFails = false
     var isDark = false
+    var notifications: AppModel.NotificationState?
+    var isMuted = false
+    var drankYesterday = false
     var logMinutesAgo: [Int] = []
 
     static var current: LaunchOptions {
@@ -31,6 +34,13 @@ struct LaunchOptions: Sendable {
         options.timeZone = value(after: "-uiTestTimeZone").flatMap { TimeZone(identifier: $0) }
         options.storeFails = arguments.contains("-uiTestStoreFails")
         options.isDark = arguments.contains("-uiTestDark")
+        options.notifications = switch value(after: "-uiTestNotifications") {
+        case "allowed": .allowed
+        case "denied": .denied
+        default: nil
+        }
+        options.isMuted = arguments.contains("-uiTestMuted")
+        options.drankYesterday = arguments.contains("-uiTestDrankYesterday")
         options.logMinutesAgo = value(after: "-uiTestLogs")?.split(separator: ",").compactMap { Int($0) } ?? []
         return options
     }

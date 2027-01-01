@@ -11,7 +11,7 @@ struct WeekChart: View {
         let top = max(days.map(\.bottles).max() ?? 0, 1) * 1.35
         Chart(days) { day in
             BarMark(x: .value("Day", day.id), y: .value("Bottles", day.bottles), width: .fixed(28))
-                .foregroundStyle(day.isHit ? Color.accentColor : Color(uiColor: .systemGray3))
+                .foregroundStyle(day.isHit ? Color.accentColor : Color(uiColor: .systemGray))
                 .annotation(position: .top, spacing: Spacing.tiny) {
                     VStack(spacing: Spacing.tiny) {
                         if day.isHit {

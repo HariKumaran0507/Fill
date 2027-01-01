@@ -127,6 +127,19 @@ struct PlannerTests {
         ])
     }
 
+    @Test func onlyNudgesSinceTheLastLogOrMuteCount() {
+        let history = [first(12), followUp(12, 30)]
+        let now = Fix.june(15, 12, 35)
+        let early = [Fix.log(Fix.june(15, 9))]
+        let late = early + [Fix.log(Fix.june(15, 12, 33), 0.5)]
+        // The later log starts a new spell. Without it, as after an undo, both nudges still count.
+        #expect(plan(now, logs: late, history: history) == plan(now, logs: late))
+        #expect(plan(now, logs: early, history: history).first?.fireDate ?? now >= Fix.june(15, 14))
+        #expect(plan(now, logs: early).first == first(12, 55))
+        let muteEnd = Fix.june(15, 12, 34)
+        #expect(plan(now, mutedUntil: muteEnd, history: history) == plan(now, mutedUntil: muteEnd))
+    }
+
     @Test func lateFollowUpRespectsTwentyMinutes() {
         let result = plan(Fix.june(15, 12), history: [anchor(8, day: 15)])
         #expect(result.first == followUp(12, 20))

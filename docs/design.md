@@ -188,7 +188,7 @@ Checked in this order, with a 0.01-bottle tolerance for fractions:
 
 ### 5.4 Nudges
 
-A **dry spell** ends when you log, when a mute expires, or when the next pace slot begins. This follows §2 ("max 2 nudges per dry spell, then wait for next pace slot") and the §3 diagram. See Q3.
+A **dry spell** ends when you log, when a mute expires, or when the next pace slot begins. Undoing a log brings its dry spell back, with the nudges already delivered. This follows §2 ("max 2 nudges per dry spell, then wait for next pace slot") and the §3 diagram. See Q3.
 
 ```
 interval  = clamp(remainingMin / remainingBottles, 30m, 180m), to the nearest minute

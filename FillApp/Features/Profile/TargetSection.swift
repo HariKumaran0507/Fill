@@ -37,9 +37,13 @@ struct TargetSection: View {
                 }
                 .accessibilityIdentifier("profile.useCalculated")
             }
-            if target(today?.modifiers ?? DayModifiers()).oz > 200 {
+            let withChips = target(today?.modifiers ?? DayModifiers())
+            if withChips.oz > 200 {
                 Label {
-                    Text("This is a high target. Drinking too much water can be harmful. Check with a doctor.")
+                    Text("""
+                    Today's target of \(Format.amount(withChips.oz, metric: draft.usesMetric)) is high. \
+                    Drinking too much water can be harmful. Check with a doctor.
+                    """)
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }

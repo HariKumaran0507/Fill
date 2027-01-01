@@ -86,6 +86,7 @@ struct ProfileSheetView: View {
                         draft.intensity = choice
                     }
                     .accessibilityLabel("\(title) nudges")
+                    .accessibilityIdentifier("profile.intensity.\(title.lowercased())")
                 }
             }
         }

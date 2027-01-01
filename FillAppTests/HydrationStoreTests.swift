@@ -317,7 +317,19 @@ extension HydrationStoreTests {
         #expect(try harness.storedNudges().first?.fireDate == june(1, 8))
     }
 
-    @Test func writesClearNudgeHistory() throws {
+    @Test func undoDoesNotAllowExtraNudges() throws {
+        let harness = try Harness()
+        _ = try harness.store.replan()
+        // 8:00 and 8:38 have fired.
+        harness.clock.now = june(1, 8, 40)
+        _ = try harness.store.log(.full, source: .app)
+        _ = try harness.store.replan()
+        harness.clock.now = june(1, 8, 42)
+        try harness.store.undoLast()
+        #expect(try harness.store.replan().requests.first?.nudge.fireDate == june(1, 11, 36))
+    }
+
+    @Test func writesDropPendingNudges() throws {
         let harness = try Harness()
         _ = try harness.store.replan()
         _ = try harness.store.log(.full, source: .app)

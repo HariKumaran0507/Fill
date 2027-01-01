@@ -108,7 +108,7 @@ extension HydrationStore {
             case .ounces(let value): ounces = value
             }
             let added = insertLog(ounces / bottleOz, ounces: ounces, source: source, state: state, in: context)
-            state.day.history = []
+            state.dropPendingNudges()
             return (LogOutcome.logged(added), true)
         }
     }
@@ -117,7 +117,7 @@ extension HydrationStore {
         try change { context, state -> (Void, Bool) in
             guard let newest = state.logs.first else { return ((), false) }
             context.delete(newest)
-            state.day.history = []
+            state.dropPendingNudges()
             return ((), true)
         }
     }
@@ -128,7 +128,7 @@ extension HydrationStore {
             let descriptor = FetchDescriptor<DrinkLog>(predicate: #Predicate { $0.id == logID })
             guard let found = try context.fetch(descriptor).first else { return (false, false) }
             context.delete(found)
-            state.day.history = []
+            state.dropPendingNudges()
             return (true, true)
         }
     }
@@ -140,7 +140,7 @@ extension HydrationStore {
             for edit in edits {
                 apply(edit, state: state, in: context)
             }
-            if !edits.isEmpty { state.day.history = [] }
+            if !edits.isEmpty { state.dropPendingNudges() }
             return ((), !edits.isEmpty)
         }
     }
@@ -152,7 +152,7 @@ extension HydrationStore {
                 return (nil, false)
             }
             state.day.mutedUntil = end
-            state.day.history = []
+            state.dropPendingNudges()
             return (end, true)
         }
     }

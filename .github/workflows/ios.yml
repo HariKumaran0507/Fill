@@ -21,7 +21,7 @@ jobs:
   ios:
     # Can queue, but Intel is too slow for the UI tests (docs/issues.md, 4).
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - run: bash .github/generate-project.sh
@@ -37,6 +37,20 @@ jobs:
           xcodebuild test -project Fill.xcodeproj -scheme Fill \
             -destination "platform=iOS Simulator,id=$udid" \
             -resultBundlePath TestResults.xcresult 2>&1 | tee ci.log
+      - name: Smallest and largest iPhones
+        run: |
+          mkdir Sizes
+          result=0
+          for model in "iPhone SE (3rd generation)" "iPhone 17 Pro Max"; do
+            udid=$(xcrun simctl create "Size check" "$model")
+            xcodebuild test-without-building -project Fill.xcodeproj -scheme Fill \
+              -destination "platform=iOS Simulator,id=$udid" \
+              -only-testing:FillUITests/AccessibilityTests \
+              -only-testing:FillUITests/SetupFlowTests/testFirstRunSetupThenFirstLog \
+              -resultBundlePath "Sizes/${model%% (*}.xcresult" 2>&1 | tee -a ci.log || result=1
+            xcrun simctl delete "$udid"
+          done
+          exit $result
       - name: Publish errors
         if: failure()
         run: bash .github/publish-errors.sh
@@ -45,6 +59,11 @@ jobs:
         with:
           name: TestResults
           path: TestResults.xcresult
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: SizeResults
+          path: Sizes
 
   ipa:
     runs-on: macos-26-intel

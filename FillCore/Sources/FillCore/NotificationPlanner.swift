@@ -44,7 +44,10 @@ public struct NotificationPlanner {
         allowed: Date,
         earliest: Date?
     ) -> PlannedNudge? {
-        let delivered = input.history.filter { $0.fireDate <= input.now }.max { $0.fireDate < $1.fireDate }
+        // A log or the end of a mute starts a new dry spell. Undoing that log brings the old one back.
+        let spellStart = max(input.logs.map(\.timestamp).max() ?? .distantPast, input.mutedUntil ?? .distantPast)
+        let delivered = input.history.filter { $0.fireDate <= input.now && $0.fireDate >= spellStart }
+            .max { $0.fireDate < $1.fireDate }
         let cutoff = input.window.cutoffStart
         if let delivered {
             return following(delivered, earliest: earliest, cutoff: cutoff, remaining: remaining)

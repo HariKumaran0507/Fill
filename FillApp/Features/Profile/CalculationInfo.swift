@@ -30,7 +30,9 @@ struct CalculationInfo: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, Spacing.small)
         } label: {
-            Text("How this is calculated").frame(minHeight: Style.target)
+            Text("How this is calculated")
+                .frame(minHeight: Style.target)
+                .accessibilityIdentifier("profile.calculation")
         }
         .card()
     }

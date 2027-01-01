@@ -16,7 +16,7 @@ struct Surface: Identifiable {
 }
 
 extension Surface {
-    static let all = [widgets, actionButton, backTap, nfc]
+    static let all = [widgets, liveActivity, actionButton, backTap, nfc]
 
     private static let widgets = Surface(
         id: "widgets",
@@ -36,6 +36,20 @@ extension Surface {
                 "Choose the Lock Screen, then tap the widget area below the clock.",
                 "Choose Fill and pick a widget.",
                 "Tap Done."
+            ])
+        ]
+    )
+
+    private static let liveActivity = Surface(
+        id: "liveActivity",
+        title: "Live Activity",
+        symbol: "lock.iphone",
+        effort: "1 tap",
+        summary: "Shows your day on the Lock Screen and in the Dynamic Island. Log without opening Fill.",
+        guides: [
+            Guide(title: "How to turn it on", steps: [
+                "Open Fill or log a drink. The Live Activity starts by itself.",
+                "If it does not appear, open Settings, then Apps, then Fill, and turn on Live Activities."
             ])
         ]
     )

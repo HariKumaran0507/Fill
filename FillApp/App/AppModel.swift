@@ -99,6 +99,7 @@ import WidgetKit
         case .notDetermined: .notAsked
         default: .allowed
         }
+        if let shown = options.notifications { notifications = shown }
         // The store may have been locked when iOS started the app in the background.
         start()
         guard store != nil else { return }
@@ -326,10 +327,16 @@ extension AppModel {
         if options.onboarded { try opened.save(ProfileDraft()) }
         let base = clock.now
         defer { clock.pinned = nil }
+        if options.drankYesterday {
+            clock.pinned = base.addingTimeInterval(-86_400)
+            try opened.setModifier(.drinkingToday, on: true)
+        }
         for minutes in options.logMinutesAgo.sorted(by: >) {
             clock.pinned = base.addingTimeInterval(-Double(minutes) * 60)
             _ = try opened.log(.full, source: .app)
         }
+        clock.pinned = base
+        if options.isMuted { _ = try opened.muteTwoHours() }
         return opened
     }
 
