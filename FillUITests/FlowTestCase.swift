@@ -157,7 +157,7 @@ class FlowTestCase: XCTestCase {
     @MainActor
     private func waitForNoBanner() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let banner = springboard.descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch
+        let banner = element("NotificationShortLookView", in: springboard)
         XCTAssertTrue(banner.waitForNonExistence(timeout: 20), "A system banner covers the app")
     }
 

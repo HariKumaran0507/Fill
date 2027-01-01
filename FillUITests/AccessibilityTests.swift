@@ -31,9 +31,8 @@ final class AccessibilityTests: FlowTestCase {
     @MainActor
     private func brightness(of app: XCUIApplication) throws -> Double {
         let image = try XCTUnwrap(app.screenshot().image.cgImage)
-        var pixel: UInt8 = 0
         let context = try XCTUnwrap(CGContext(
-            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
         ))
         context.interpolationQuality = .high
