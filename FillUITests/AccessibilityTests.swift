@@ -59,6 +59,20 @@ final class AccessibilityTests: FlowTestCase {
         return Double(try XCTUnwrap(context.data).load(as: UInt8.self)) / 255
     }
 
+    /// Measures the growth itself: Apple's audit of this long page is unreliable on some sizes.
+    @MainActor
+    func testProfileTextGrows() {
+        func height(_ extra: [String]) -> CGFloat {
+            let app = launch(extra: extra)
+            tap("today.profile", in: app)
+            let title = app.staticTexts["Wake time"].firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: Self.timeout))
+            keepScreenshot(extra.isEmpty ? "Profile normal text" : "Largest text Profile", of: app)
+            return title.frame.height
+        }
+        XCTAssertGreaterThan(height(Self.largestText), height([]) * 1.8)
+    }
+
     @MainActor
     func testAuditSetup() throws {
         let app = launch(onboarded: false)
