@@ -81,7 +81,8 @@ import Testing
         let model = makeModel()
         model.start()
         model.log(.full)
-        let entries = try #require(try #require(shared.summaries.last))
+        let latest = try #require(shared.summaries.last)
+        let entries = try #require(latest)
         #expect(entries.first?.loggedBottles == 1)
         #expect(model.widgetFailure == nil)
 
