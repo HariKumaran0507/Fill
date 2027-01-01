@@ -324,13 +324,15 @@ extension AppModel {
             },
             now: { clock.now }
         )
-        if options.onboarded { try opened.save(ProfileDraft()) }
         let base = clock.now
         defer { clock.pinned = nil }
         if options.drankYesterday {
             clock.pinned = base.addingTimeInterval(-86_400)
             try opened.setModifier(.drinkingToday, on: true)
         }
+        // Saving starts today, which copies yesterday's alcohol.
+        clock.pinned = base
+        if options.onboarded { try opened.save(ProfileDraft()) }
         for minutes in options.logMinutesAgo.sorted(by: >) {
             clock.pinned = base.addingTimeInterval(-Double(minutes) * 60)
             _ = try opened.log(.full, source: .app)

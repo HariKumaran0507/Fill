@@ -38,6 +38,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$udid" \
             -resultBundlePath TestResults.xcresult 2>&1 | tee ci.log
       - name: Smallest and largest iPhones
+        if: ${{ !cancelled() }}
         run: |
           mkdir Sizes
           result=0
