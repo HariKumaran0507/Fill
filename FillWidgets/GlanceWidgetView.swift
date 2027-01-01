@@ -12,7 +12,7 @@ struct GlanceWidgetView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(state.spoken)
         } else {
-            Text(StoreContainer.isShared ? "Open Fill" : "Not available in this install")
+            Text("Open Fill")
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.7)

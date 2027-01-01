@@ -23,6 +23,16 @@ struct StoreContainerTests {
         #expect(StoreContainer.applicationGroups(inProvisioningProfile: data) == ["group.one.TEAM", "group.two"])
     }
 
+    @Test func readsTheTeamFromProvisioningProfile() {
+        let data = Data("""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <plist version="1.0"><dict><key>ApplicationIdentifierPrefix</key>
+        <array><string>TEAM123</string></array></dict></plist>
+        """.utf8)
+        #expect(StoreContainer.teamPrefix(inProvisioningProfile: data) == "TEAM123")
+        #expect(StoreContainer.teamPrefix(inProvisioningProfile: Data()) == nil)
+    }
+
     @Test func returnsNoGroupsForUnusableData() {
         #expect(StoreContainer.applicationGroups(inProvisioningProfile: Data()).isEmpty)
         #expect(StoreContainer.applicationGroups(inProvisioningProfile: Data("<?xml broken".utf8)).isEmpty)

@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 
 /// What a widget shows from `date` on.
-struct WidgetState: Equatable, Sendable {
+struct WidgetState: Codable, Equatable, Sendable {
     let date: Date
     let loggedBottles: Double
     let targetBottles: Double
@@ -54,17 +54,27 @@ extension HydrationStore {
     }
 
     /// The widget timeline, or nil before setup is done. Never inserts or saves: widgets only read.
-    func widgetEntries() throws -> [WidgetState]? {
+    /// It ends as the next day starts, or as that day ends with `throughTomorrow`.
+    func widgetEntries(throughTomorrow: Bool = false) throws -> [WidgetState]? {
         try read { context -> [WidgetState]? in
             guard try storedProfile(context)?.hasCompletedOnboarding == true else { return nil }
             let input = planInput(try load(context, inserting: false))
-            let dates = WidgetTimeline.dates(
+            var dates = WidgetTimeline.dates(
                 now: input.now,
                 window: input.window,
                 target: input.target,
                 logs: input.logs,
                 mutedUntil: input.mutedUntil
             )
+            if throughTomorrow {
+                dates += WidgetTimeline.dates(
+                    now: input.tomorrowWindow.start,
+                    window: input.tomorrowWindow,
+                    target: input.tomorrowTarget,
+                    logs: [],
+                    mutedUntil: nil
+                ).dropFirst()
+            }
             return dates.map { date in
                 let isTomorrow = date >= input.window.end
                 let target = isTomorrow ? input.tomorrowTarget : input.target

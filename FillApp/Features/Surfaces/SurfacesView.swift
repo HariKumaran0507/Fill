@@ -12,7 +12,7 @@ struct SurfacesView: View {
                 Text("Set up faster ways to log.")
                     .foregroundStyle(Style.secondaryText)
                 ForEach(Surface.all) { surface in
-                    SurfaceCard(surface: surface)
+                    SurfaceCard(surface: surface, widgetFailure: model.widgetFailure)
                 }
             }
             .padding(Spacing.large)
@@ -24,6 +24,7 @@ struct SurfacesView: View {
 
 private struct SurfaceCard: View {
     let surface: Surface
+    let widgetFailure: OSStatus?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
@@ -40,8 +41,10 @@ private struct SurfaceCard: View {
                 .accessibilityHidden(true)
             Text(surface.summary)
                 .font(.subheadline)
-            if surface.id == "widgets", !StoreContainer.isShared {
-                FieldError(message: "Widgets can't show your progress in this install. Everything else still works.")
+            if surface.id == "widgets", let widgetFailure {
+                FieldError(message: """
+                Widgets can't show your progress in this install (code \(widgetFailure)). Everything else still works.
+                """)
             }
             ForEach(surface.guides) { guide in
                 disclosure(guide)

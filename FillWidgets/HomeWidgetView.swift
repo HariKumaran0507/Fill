@@ -14,7 +14,7 @@ struct HomeWidgetView: View {
                 .minimumScaleFactor(0.7)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
         } else {
-            Text(StoreContainer.isShared ? "Open Fill" : "Not available in this install")
+            Text("Open Fill")
                 .font(.headline)
         }
     }

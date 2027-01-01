@@ -1,6 +1,7 @@
 import FillCore
 import Foundation
 import Observation
+import Security
 import UserNotifications
 import WidgetKit
 
@@ -33,6 +34,8 @@ import WidgetKit
     private(set) var profile = ProfileDraft()
     private(set) var notifications = NotificationState.allowed
     private(set) var failureCode: String?
+    /// Why the widgets cannot get the progress; nil when they can.
+    private(set) var widgetFailure: OSStatus?
     var errorMessage: String?
     var tab = AppTab.today
 
@@ -42,6 +45,7 @@ import WidgetKit
     @ObservationIgnored private let clock: AppClock
     @ObservationIgnored private let scheduler: NotificationScheduler
     @ObservationIgnored private let reloadWidgets: @MainActor () -> Void
+    @ObservationIgnored private let shareSummary: @MainActor ([WidgetState]?) -> OSStatus
     @ObservationIgnored private let liveActivity: LiveActivityController
     @ObservationIgnored private var store: HydrationStore?
     @ObservationIgnored private var activitySync: Task<Void, Never>?
@@ -52,11 +56,15 @@ import WidgetKit
         options: LaunchOptions = .current,
         center: any NotificationCenterClient = LiveNotificationCenter(),
         reloadWidgets: @escaping @MainActor () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
+        shareSummary: @escaping @MainActor ([WidgetState]?) -> OSStatus = {
+            StoreContainer.isShared ? errSecSuccess : SharedSummary.save($0)
+        },
         activities: any LiveActivityClient = SystemActivityClient(),
         health: HealthMirror = HealthMirror()
     ) {
         self.options = options
         self.reloadWidgets = reloadWidgets
+        self.shareSummary = shareSummary
         clock = AppClock(start: options.now)
         scheduler = NotificationScheduler(center: center)
         liveActivity = LiveActivityController(client: activities)
@@ -213,6 +221,7 @@ import WidgetKit
         if added != nil {
             scheduler.clearDelivered()
         }
+        shareWithWidgets()
         reloadWidgets()
         // iOS does not let a notification action start a Live Activity, so it must not end one to restart it.
         syncActivity(mayRestart: added.map { $0.source != .notification } ?? false)
@@ -224,6 +233,17 @@ import WidgetKit
         let now = clock.now
         let state = today.map { FillActivityAttributes.ContentState($0, now: now) }
         activitySync = liveActivity.submit(state, mayRestart: mayRestart, now: now)
+    }
+
+    private func shareWithWidgets() {
+        // A failed read keeps the last summary; `reload` has already reported it.
+        guard let store else { return }
+        do {
+            let status = shareSummary(try store.widgetEntries(throughTomorrow: true))
+            widgetFailure = status == errSecSuccess ? nil : status
+        } catch {
+            return
+        }
     }
 
     private func submitHealth() {

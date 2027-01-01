@@ -117,4 +117,18 @@ struct SummaryTests {
         #expect(entries.last?.targetBottles == 4.5)
         #expect(entries.last?.bottleOz == 24)
     }
+
+    @Test func sharedEntriesCoverTomorrowInOrder() throws {
+        let fixture = try Fixture()
+        try fixture.store.save(ProfileDraft())
+        try fixture.logFull(2)
+        let today = try #require(try fixture.store.widgetEntries())
+        let both = try #require(try fixture.store.widgetEntries(throughTomorrow: true))
+        #expect(Array(both.prefix(today.count)) == today)
+        #expect(both.last?.date == june(3, 0))
+        #expect(zip(both, both.dropFirst()).allSatisfy { $0.date < $1.date })
+        let tomorrow = both.filter { $0.date >= june(2, 0) && $0.date < june(3, 0) }
+        #expect(tomorrow.allSatisfy { $0.loggedBottles == 0 })
+        #expect(tomorrow.contains { $0.status == .behindPace })
+    }
 }

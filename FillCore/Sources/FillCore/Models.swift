@@ -125,7 +125,7 @@ public struct DayWindow: Equatable, Sendable {
     }
 }
 
-public enum PaceStatus: Equatable, Sendable {
+public enum PaceStatus: String, Codable, Equatable, Sendable {
     case goalMet
     case quietWindow
     case muted

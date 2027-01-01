@@ -98,6 +98,7 @@ The GitHub Mac runner builds an IPA file. You download it and install it from th
 | D22 | §2 gives no status before wake time | Treat as on pace. The first nudge is at wake + 30 min. |
 | D23 | Sideloading tools rename the App Group | Try the configured ID first. If it is missing, read the real one from the app's embedded provisioning profile. If neither works, the app saves in its own folder and says that widgets are unavailable (approved 2026-12-31). A later install that has the group copies the history across once. |
 | D24 | A fully unsigned build loses the list of capabilities the tool needs | CI signs the IPA ad hoc with its entitlements. The tool then re-signs it. |
+| D25 | No App Group, so widgets cannot open the store | The app saves a summary for today and tomorrow in a Keychain group shared with the widgets: bottle count, target, bottle size, pace status and times (approved 2027-01-01). It stays on the device. It is replaced on every change and cleared on a new install before setup; deleting the app alone can leave it behind. |
 
 ## 4. Stack and architecture
 
@@ -360,7 +361,7 @@ References are in `docs/reference/`. Their colours are placeholders I injected (
 | QCK-1 | Small and medium Home Screen widgets with +1 Bottle |
 | QCK-2 | Circular and rectangular Lock Screen widgets that open the app |
 | QCK-3 | Widgets update at pace changes, cutoff, mute end and rollover |
-| QCK-4 | Widget before setup or on a read error: "Open Fill". Without an App Group: "Not available in this install". |
+| QCK-4 | Widget before setup or on a read error: "Open Fill". Without an App Group, widgets read a summary from the Keychain (D25). If it cannot be saved, the Shortcuts tab says so with a code. |
 | QCK-5 | Intent available to Shortcuts, Action Button and Back Tap |
 | QCK-6 | Shortcuts tab: previews and setup steps, including the metal-bottle NFC warning |
 | QCK-7 | Duplicate-tap protection |
