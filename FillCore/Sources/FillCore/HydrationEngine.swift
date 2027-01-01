@@ -4,7 +4,10 @@ public struct HydrationEngine {
     static let paceTolerance = 0.35
     static let bottleTolerance = 0.01
 
-    public static func window(for now: Date, schedule: Schedule, calendar: Calendar) -> DayWindow {
+    public static func window(for now: Date, schedule: Schedule, calendar local: Calendar) -> DayWindow {
+        // Day keys are Gregorian, whatever calendar the iPhone shows.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = local.timeZone
         let wakeMinutes = schedule.wakeMinutes
         let sleepMinutes = schedule.sleepMinutes
         let overnight = sleepMinutes <= wakeMinutes

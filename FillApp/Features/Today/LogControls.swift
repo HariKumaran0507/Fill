@@ -41,16 +41,8 @@ struct LogControls: View {
         .buttonStyle(.plain)
     }
 
+    /// The system bordered style is nearly invisible on the bar behind these buttons.
     private func label(_ title: String) -> some View {
-        BorderedLabel(title: title)
-    }
-}
-
-/// The system bordered style is nearly invisible on the bar behind these buttons.
-private struct BorderedLabel: View {
-    let title: String
-
-    var body: some View {
         Text(title)
             .padding(.horizontal, Spacing.medium)
             .frame(maxWidth: .infinity, minHeight: Style.target)

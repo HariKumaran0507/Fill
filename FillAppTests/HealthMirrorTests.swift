@@ -111,6 +111,24 @@ import Testing
         #expect(client.deletes == [[id]])
     }
 
+    @Test func keepsWaterSavedByAnEarlierInstall() async {
+        let old = HealthSample(id: UUID(), ounces: 24, date: start.addingTimeInterval(30), version: 1)
+        client.stored[old.id] = old
+        let mirror = await enabledMirror()
+        let added = drink()
+        await send([added], to: mirror)
+        #expect(Set(client.stored.keys) == [old.id, added.id])
+        await send([], to: mirror)
+        #expect(Set(client.stored.keys) == [old.id])
+    }
+
+    @Test func deletesADrinkUndoneAfterARelaunch() async {
+        let added = drink()
+        await send([added], to: await enabledMirror())
+        await send([], to: HealthMirror(client: client, defaults: defaults))
+        #expect(client.stored.isEmpty)
+    }
+
     @Test func leavesSamplesBeforeTheRangeAlone() async {
         let mirror = await enabledMirror()
         let old = HealthSample(id: UUID(), ounces: 8, date: start.addingTimeInterval(-60), version: 1)

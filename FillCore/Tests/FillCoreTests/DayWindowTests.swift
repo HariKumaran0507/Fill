@@ -93,4 +93,12 @@ struct DayWindowTests {
         #expect(newYork.dayKey == Fix.key("2026-06-14"))
         #expect(window(instant).dayKey == Fix.key("2026-06-15"))
     }
+
+    @Test func dayKeysAreGregorianWhateverThePhoneUses() {
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = .gmt
+        let now = Fix.date(2028, 2, 29, 12)
+        #expect(window(now, calendar: buddhist) == window(now))
+        #expect(window(now, calendar: buddhist).dayKey.rawValue == "2028-02-29")
+    }
 }

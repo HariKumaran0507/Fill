@@ -122,6 +122,7 @@ struct LiveHealthClient: HealthClient {
     }
 
     private static let key = "healthMirrorEnabled"
+    private static let sentKey = "healthMirrorSent"
 
     private(set) var state = State.off
     /// The user's choice; stays on while permission is missing so a later submit can succeed.
@@ -202,7 +203,9 @@ struct LiveHealthClient: HealthClient {
                 first.version > second.version ? first : second
             }
             let wanted = drinks.filter { $0.timestamp >= since }
-            let gone = Set(existing.keys).subtracting(wanted.map(\.id))
+            // Only drinks this install sent: after a reinstall, Health still holds water saved by the old one.
+            let sent = (defaults.stringArray(forKey: Self.sentKey) ?? []).compactMap(UUID.init(uuidString:))
+            let gone = Set(sent).intersection(existing.keys).subtracting(wanted.map(\.id))
             // Time based, so it still rises if an earlier sample could not be read back.
             let now = max(Int(Date().timeIntervalSince1970 * 1000), lastVersion + 1)
             let changed = wanted.compactMap { drink -> HealthSample? in
@@ -215,6 +218,8 @@ struct LiveHealthClient: HealthClient {
             // The switch may have been turned off during the read.
             guard isEnabled else { return .off }
             if !gone.isEmpty { try await client.delete(Array(gone)) }
+            // Before the save, so a drink that Health holds is never missing from the list.
+            defaults.set(wanted.map(\.id.uuidString), forKey: Self.sentKey)
             lastVersion = max(now, changed.map(\.version).max() ?? 0)
             if !changed.isEmpty { try await client.save(changed) }
             return .active
