@@ -167,7 +167,7 @@ class FlowTestCase: XCTestCase {
     private func auditRetryingTimeouts(
         _ app: XCUIApplication,
         for types: XCUIAccessibilityAuditType,
-        handler: (XCUIAccessibilityAuditIssue) throws -> Bool
+        handler: @escaping (XCUIAccessibilityAuditIssue) throws -> Bool
     ) throws {
         for _ in 0..<2 {
             do {
