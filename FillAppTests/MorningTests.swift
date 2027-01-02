@@ -3,16 +3,17 @@ import Foundation
 import Testing
 @testable import Fill
 
+private let midnight = Date(timeIntervalSince1970: 1_781_481_600) // 2026-06-15 00:00 UTC
+private let wake = midnight.addingTimeInterval(7.5 * 3600)
+private let nextWake = wake.addingTimeInterval(86_400)
+
 /// Default profile: wake 7:30, target 4.5 bottles.
 @MainActor struct MorningTests {
-    private static let midnight = Date(timeIntervalSince1970: 1_781_481_600) // 2026-06-15 00:00 UTC
-    private static let wake = midnight.addingTimeInterval(7.5 * 3600)
-    private static let nextWake = wake.addingTimeInterval(86_400)
     private let client = FakeActivityClient()
 
     private func makeModel(hour: Double) -> AppModel {
         var options = LaunchOptions()
-        options.now = Self.midnight.addingTimeInterval(hour * 3600)
+        options.now = midnight.addingTimeInterval(hour * 3600)
         options.timeZone = TimeZone(identifier: "UTC")
         options.inMemory = true
         options.onboarded = true
@@ -33,7 +34,7 @@ import Testing
         let model = makeModel(hour: 6)
         try await model.logFromIntent(.full, source: .widget)
         #expect(client.running.count == 1)
-        #expect(client.pending.map(\.startedAt) == [Self.nextWake])
+        #expect(client.pending.map(\.startedAt) == [nextWake])
     }
 
     @Test func tomorrowSurvivesTheGoalAndIncludesAlcohol() async throws {
@@ -55,7 +56,7 @@ import Testing
         let today = try #require(model.today)
         let all = [try #require(today.nextNudge)] + today.laterNudges
         // The worked example in docs/design.md, 5.4.
-        let minutes = all.map { Int($0.timeIntervalSince(Self.midnight) / 60) }
+        let minutes = all.map { Int($0.timeIntervalSince(midnight) / 60) }
         #expect(minutes == [480, 518, 696, 726, 858, 888])
     }
 }
