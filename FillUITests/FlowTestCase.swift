@@ -162,6 +162,23 @@ class FlowTestCase: XCTestCase {
         XCTAssertTrue(banner.waitForNonExistence(timeout: 20), "A system banner covers the app")
     }
 
+    /// Apple's audit gives up on a slow Mac. Issues it finds still fail, and so does a third timeout.
+    @MainActor
+    private func auditRetryingTimeouts(
+        _ app: XCUIApplication,
+        for types: XCUIAccessibilityAuditType,
+        handler: (XCUIAccessibilityAuditIssue) throws -> Bool
+    ) throws {
+        for _ in 0..<2 {
+            do {
+                return try app.performAccessibilityAudit(for: types, handler)
+            } catch let error as NSError where error.domain.hasSuffix("accessibilityAudit") && error.code == -56 {
+                Thread.sleep(forTimeInterval: 5)
+            }
+        }
+        try app.performAccessibilityAudit(for: types, handler)
+    }
+
     /// Audits the page at the top, then further down, and fails for every issue with the element it is on.
     /// Two system effects are left out: navigation bar buttons do not scale with Dynamic Type, and text
     /// fading under the top or tab bar has low contrast. Another pass checks that text clear of the bars.
@@ -185,7 +202,7 @@ class FlowTestCase: XCTestCase {
             // At the top of the page nothing slides under the title bar.
             let topFade = pass == 1 ? -CGFloat.infinity : (bar.exists ? barFrame.maxY + 90 : 60)
             // The other checks change the text size, which scrolls the page back to the top.
-            try app.performAccessibilityAudit(for: pass == 1 ? .all : .contrast) { issue in
+            try auditRetryingTimeouts(app, for: pass == 1 ? .all : .contrast) { issue in
                 let frame = issue.element?.frame ?? .null
                 if issue.auditType == .dynamicType, !frame.isNull, barFrame.contains(frame) { return true }
                 let isFading = !frame.isNull && (frame.maxY > fade || frame.minY < topFade)
