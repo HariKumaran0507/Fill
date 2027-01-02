@@ -19,7 +19,7 @@ import Testing
         return AppModel(options: options, center: FakeCenter(), reloadWidgets: {}, activities: client)
     }
 
-    @Test(arguments: [(6.0, wake), (12, nextWake), (23, nextWake)])
+    @Test(arguments: [(6.0, wake), (12.0, nextWake), (23.0, nextWake)])
     func openingFillSchedulesTheNextWake(hour: Double, start: Date) async {
         let model = makeModel(hour: hour)
         await model.refresh()
