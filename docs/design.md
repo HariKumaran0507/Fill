@@ -498,7 +498,8 @@ Status: **approved 2027-01-02.**
 ### 13.1 Morning Live Activity
 
 - When Fill is opened, or a log arrives from Siri, a widget or the Live Activity, Fill asks iOS to start the next one at the next wake time. It uses `Activity.request(... alertConfiguration:start:)`, iOS 26 or later.
-- It starts at 0 bottles with that day's target, including alcohol carry-over.
+- It starts with that day's target, including alcohol carry-over, and with anything logged since midnight, usually 0.
+- A drink more than 3 hours before wake, such as at bedtime, does not start it early. A later one does, as before.
 - Each change replaces the scheduled one, so there is never more than one waiting. It is kept when today's ends at the goal or cutoff.
 - At wake time, if two exist, the next sync ends the extra one.
 - iOS 18 to 25: unchanged, it starts when Fill is opened.

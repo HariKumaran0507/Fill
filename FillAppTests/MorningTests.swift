@@ -37,6 +37,26 @@ private let nextWake = wake.addingTimeInterval(86_400)
         #expect(client.pending.map(\.startedAt) == [nextWake])
     }
 
+    /// A bedtime drink must not use up the day's Live Activity.
+    @Test func aDrinkLongBeforeWakeWaitsForWake() async throws {
+        let model = makeModel(hour: 0.5)
+        try await model.logFromIntent(.full, source: .widget)
+        #expect(client.running.isEmpty)
+        #expect(client.pending.map(\.startedAt) == [wake])
+        #expect(client.pending.first?.state?.loggedBottles == 1)
+    }
+
+    /// iOS can refuse to schedule from a notification's button.
+    @Test func aRefusedScheduleStillUpdatesTheWaitingOne() async throws {
+        let model = makeModel(hour: 0.5)
+        await model.refresh()
+        model.stopRefreshing()
+        client.scheduleFails = true
+        try await model.logFromIntent(.full, source: .notification)
+        #expect(client.pending.map(\.startedAt) == [wake])
+        #expect(client.shown.last?.loggedBottles == 1)
+    }
+
     @Test func tomorrowSurvivesTheGoalAndIncludesAlcohol() async throws {
         let model = makeModel(hour: 12)
         for _ in 0..<5 {

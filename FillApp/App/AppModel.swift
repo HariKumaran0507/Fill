@@ -199,8 +199,9 @@ import WidgetKit
         let added = today?.drinks.first { !known.contains($0.id) }
         if added != nil {
             scheduler.clearDelivered()
-            alarms.stopRinging()
         }
+        // A lower target can also reach the goal.
+        if added != nil || today?.pace.status == .goalMet { alarms.stopRinging() }
         shareWithWidgets()
         reloadWidgets()
         // iOS does not let a notification action start a Live Activity, so it must not end one to restart it.
@@ -367,13 +368,15 @@ extension AppModel {
 }
 
 extension FillActivityAttributes.ContentState {
-    /// The next day to start: today before wake, otherwise tomorrow. A drink before wake has already started today.
+    /// The next day to start: today if it waits for wake, otherwise tomorrow.
     init(morningAfter today: TodaySnapshot, now: Date) {
-        let isToday = now < today.window.wake && today.drinks.isEmpty
+        let logged = today.pace.loggedBottles
+        let isToday = today.pace.status != .goalMet
+            && LiveActivityController.waitsForWake(today.window.wake, logged: logged, now: now)
         let window = isToday ? today.window : today.tomorrowWindow
         let target = isToday ? today.target : today.tomorrowTarget
         self.init(
-            loggedBottles: 0,
+            loggedBottles: isToday ? logged : 0,
             targetBottles: target.bottles,
             bottleOz: target.bottleOz,
             wake: window.wake,

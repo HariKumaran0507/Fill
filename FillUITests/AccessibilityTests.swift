@@ -46,6 +46,18 @@ final class AccessibilityTests: FlowTestCase {
         keepScreenshot("Largest text Week", of: app)
     }
 
+    @MainActor
+    func testNudgeTimesAndAlarmAtTheLargestTextAndInTheDark() {
+        for (name, extra) in [("Largest text", Self.largestText), ("Dark", ["-uiTestDark"])] {
+            let app = launch(at: "12:00", extra: extra + ["-uiTestNotifications", "allowed"])
+            scrollTo("today.laterNudges", in: app)
+            keepScreenshot("\(name) nudge times", of: app)
+            tap("today.profile", in: app)
+            scrollTo("profile.alarm", in: app)
+            keepScreenshot("\(name) alarm", of: app)
+        }
+    }
+
     /// Mean of the screen, 0 for black and 1 for white.
     @MainActor
     private func brightness(of app: XCUIApplication) throws -> Double {

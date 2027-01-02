@@ -167,7 +167,9 @@ struct LiveAlarmClient: AlarmClient {
         onChange?()
     }
 
+    /// Begins every new plan, so an earlier failure is forgotten here and not by a later success.
     func clearScheduled() {
+        if isEnabled, case .failed = state { state = .active }
         client.removeScheduled()
     }
 
@@ -193,7 +195,7 @@ struct LiveAlarmClient: AlarmClient {
             clearScheduled()
             return false
         }
-        state = .active
+        if state == .denied { state = .active }
         return true
     }
 

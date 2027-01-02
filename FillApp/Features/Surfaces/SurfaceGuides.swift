@@ -49,8 +49,8 @@ extension Surface {
         guides: [
             Guide(title: "How to turn it on", steps: [
                 "On iOS 26 or later, it starts by itself at wake time. "
-                    + "Open Fill or log a drink the day before.",
-                "You can also start it at any time by opening Fill or logging a drink.",
+                    + "The day before, open Fill or log from a widget, Siri or the Live Activity.",
+                "During the day, opening Fill or logging a drink also starts it.",
                 "If it does not appear, open Settings, then Apps, then Fill, and turn on Live Activities."
             ])
         ]

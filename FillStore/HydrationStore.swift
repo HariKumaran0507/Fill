@@ -171,13 +171,14 @@ extension HydrationStore {
         }
     }
 
-    /// Plans the nudges and records today's. Does not call `afterChange`, which would replan again.
+    /// Plans and records the nudges, tomorrow's too, so the next day knows what was delivered.
+    /// Does not call `afterChange`, which would replan again.
     func replan() throws -> NudgeSchedule {
         try read { context -> NudgeSchedule in
             let state = try load(context)
             let input = planInput(state)
             let plan = NotificationPlanner.plan(input)
-            state.day.history = input.history + plan.filter { $0.fireDate < state.window.end }
+            state.day.history = input.history + plan
             refreshSnapshots(state)
             try commit(context)
             return NudgeSchedule(
@@ -258,11 +259,13 @@ extension HydrationStore {
         let moment = now()
         let current = window(at: moment, schedule: stored.schedule)
         let previous = window(at: current.start.addingTimeInterval(-1), schedule: stored.schedule)
-        let drankYesterday = try storedDay(previous.dayKey, in: context)?.drinkingToday ?? false
+        let yesterday = try storedDay(previous.dayKey, in: context)
+        let drankYesterday = yesterday?.drinkingToday ?? false
         let existing = try storedDay(current.dayKey, in: context)
         let day = existing ?? DayContext(dayKey: current.dayKey.rawValue)
         if existing == nil {
             day.alcoholLastNight = drankYesterday
+            day.history = (yesterday?.history ?? []).filter { $0.fireDate >= current.start }
             if inserting { context.insert(day) }
         }
         let text = current.dayKey.rawValue

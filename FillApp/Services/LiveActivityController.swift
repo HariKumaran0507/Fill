@@ -111,6 +111,9 @@ extension FillActivityAttributes.ContentState {
 /// Keeps at most one Live Activity in step with the store. Nothing here can affect a log.
 @MainActor final class LiveActivityController {
     static let restartAge: TimeInterval = 4 * 3600
+    /// A drink this close to wake starts the day. An earlier one, such as at bedtime, waits for the wake start,
+    /// because iOS ends an activity after about 8 hours.
+    static let earlyStart: TimeInterval = 3 * 3600
     /// The undo window plus time for the tap to arrive.
     static let lateUndoLimit = FillActivityAttributes.ContentState.undoWindow + 4
 
@@ -243,6 +246,10 @@ extension FillActivityAttributes.ContentState {
             try await client.schedule(morning, at: morning.wake)
         } catch {
             Self.logger.error("Live Activity was not scheduled: \(error.localizedDescription, privacy: .public)")
+            // Updating is allowed where scheduling is not.
+            if let old = pending.first(where: { $0.startedAt == morning.wake }) {
+                await client.update(id: old.id, state: morning)
+            }
             return
         }
         await end(pending)
@@ -251,7 +258,11 @@ extension FillActivityAttributes.ContentState {
     /// Past the cutoff, or a day that has not begun. A met goal ends differently.
     private func isOver(_ state: FillActivityAttributes.ContentState, now: Date) -> Bool {
         guard !state.isGoalMet else { return false }
-        return now >= state.cutoff || (now < state.wake && state.loggedBottles == 0)
+        return now >= state.cutoff || Self.waitsForWake(state.wake, logged: state.loggedBottles, now: now)
+    }
+
+    static func waitsForWake(_ wake: Date, logged: Double, now: Date) -> Bool {
+        now < wake && (logged == 0 || wake.timeIntervalSince(now) > earlyStart)
     }
 
     private func end(_ activities: [RunningActivity]) async {

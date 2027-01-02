@@ -301,20 +301,34 @@ extension HydrationStoreTests {
         #expect(try harness.store.today().nextNudge == nil)
     }
 
-    @Test func replanStoresTodayOnlyAndKeepsDeliveredHistory() throws {
+    @Test func replanStoresThePlanAndKeepsDeliveredHistory() throws {
         let harness = try Harness()
         let first = try harness.store.replan()
         #expect(first.requests.count == 7)
         #expect(first.bottleOz == 24)
         #expect(first.intensity == .standard)
         #expect(!first.allowsTimeSensitive)
-        #expect(try harness.storedNudges().count == 6)
+        #expect(try harness.storedNudges() == first.requests.map(\.nudge))
         #expect(harness.clock.changes == 0)
         harness.clock.now = june(1, 8, 5)
         let second = try harness.store.replan()
         #expect(second.requests.first?.nudge.fireDate == june(1, 8, 38))
         #expect(second.requests.first?.nudge.ordinal == .followUp)
         #expect(try harness.storedNudges().first?.fireDate == june(1, 8))
+    }
+
+    /// Planned the evening before: 8:00, 8:38, 11:36 and later.
+    @Test(arguments: [(8, 20, 8, 40), (9, 0, 11, 36), (10, 30, 11, 36)])
+    func openingFillInTheMorningCountsDeliveredNudges(hour: Int, minute: Int, nextHour: Int, next: Int) throws {
+        let harness = try Harness()
+        harness.clock.now = june(1, 21)
+        _ = try harness.store.replan()
+        harness.clock.now = june(2, hour, minute)
+        for _ in 0..<2 {
+            let nudge = try #require(harness.store.replan().requests.first?.nudge)
+            #expect(nudge.fireDate == june(2, nextHour, next))
+            #expect(nudge.ordinal == (nextHour == 8 ? .followUp : .first))
+        }
     }
 
     @Test func undoDoesNotAllowExtraNudges() throws {

@@ -16,7 +16,7 @@ struct AlarmSection: View {
                 .accessibilityIdentifier("profile.alarm")
             Text("""
                 If you don't log after a nudge, the next one vibrates until you stop it, even on silent or in a \
-                Focus. It never goes off at night or while muted.
+                Focus. It never goes off after your quiet cutoff or while muted.
                 """)
                 .font(.footnote)
                 .foregroundStyle(Style.secondaryText)

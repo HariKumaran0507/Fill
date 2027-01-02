@@ -11,6 +11,7 @@ import Testing
     var grants = true
     var permissionError: (any Error)?
     var scheduleError: (any Error)?
+    var failsOnce = false
     var holdsNextSchedule = false
     var permissionRequests = 0
     var scheduled: [AlarmRequest] = []
@@ -39,6 +40,10 @@ import Testing
             await withCheckedContinuation { held = $0 }
         }
         if let scheduleError { throw scheduleError }
+        if failsOnce {
+            failsOnce = false
+            throw Self.failure
+        }
         scheduled.append(request)
     }
 }
@@ -161,6 +166,16 @@ import Testing
         #expect(alarms.state == .active)
     }
 
+    @Test func aLaterSuccessKeepsTheReasonShown() async throws {
+        let alarms = await enabledAlarms()
+        client.failsOnce = true
+        let scheduler = NotificationScheduler(center: center, alarms: alarms)
+        try await scheduler.reschedule(schedule([(10, .followUp), (60, .followUp)]))
+        #expect(center.pending.map(\.identifier) == [identifier(10, .followUp)])
+        #expect(client.scheduled.map(\.fireDate) == [date(60)])
+        #expect(alarms.state == .failed("Fake 7"))
+    }
+
     @Test func revokedPermissionFallsBackToNotification() async throws {
         let alarms = await enabledAlarms()
         client.permission = .denied
@@ -249,6 +264,18 @@ import Testing
         #expect(client.stops == 0)
         model.muteTwoHours()
         #expect(client.stops == 1)
+    }
+
+    @Test func aLowerTargetThatMeetsTheGoalStopsIt() async throws {
+        let model = await makeModel()
+        for _ in 0..<2 {
+            try await model.logFromIntent(.full, source: .app)
+        }
+        let stops = client.stops
+        var draft = model.profile
+        draft.manualTargetOverrideOz = 48
+        #expect(model.save(draft))
+        #expect(client.stops == stops + 1)
     }
 
     @Test func theGoalLeavesNoAlarmToday() async throws {
