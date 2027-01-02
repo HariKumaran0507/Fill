@@ -113,7 +113,7 @@ extension FillActivityAttributes.ContentState {
     static let restartAge: TimeInterval = 4 * 3600
     /// A drink this close to wake starts the day. An earlier one, such as at bedtime, waits for the wake start,
     /// because iOS ends an activity after about 8 hours.
-    static let earlyStart: TimeInterval = 3 * 3600
+    nonisolated static let earlyStart: TimeInterval = 3 * 3600
     /// The undo window plus time for the tap to arrive.
     static let lateUndoLimit = FillActivityAttributes.ContentState.undoWindow + 4
 
@@ -261,7 +261,7 @@ extension FillActivityAttributes.ContentState {
         return now >= state.cutoff || Self.waitsForWake(state.wake, logged: state.loggedBottles, now: now)
     }
 
-    static func waitsForWake(_ wake: Date, logged: Double, now: Date) -> Bool {
+    nonisolated static func waitsForWake(_ wake: Date, logged: Double, now: Date) -> Bool {
         now < wake && (logged == 0 || wake.timeIntervalSince(now) > earlyStart)
     }
 
