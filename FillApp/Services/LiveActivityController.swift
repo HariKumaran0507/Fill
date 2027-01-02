@@ -8,6 +8,9 @@ struct RunningActivity: Sendable {
     let startedAt: Date
     /// False once ended, though it may still be on the Lock Screen.
     let isLive: Bool
+    /// Scheduled and not yet started; `startedAt` is then when it will.
+    var isPending = false
+    var state: FillActivityAttributes.ContentState?
 }
 
 /// The parts of ActivityKit that Fill uses, so tests can fake them.
@@ -16,6 +19,8 @@ protocol LiveActivityClient: Sendable {
     func activities() async -> [RunningActivity]
     func start(_ state: FillActivityAttributes.ContentState, startedAt: Date) async throws
     func update(id: String, state: FillActivityAttributes.ContentState) async
+    /// Has the system start it at `start` with the app closed. Does nothing before iOS 26.
+    func schedule(_ state: FillActivityAttributes.ContentState, at start: Date) async throws
     /// With a `final` state it lingers briefly; without one it goes at once.
     func end(id: String, final: FillActivityAttributes.ContentState?) async
 }
@@ -27,13 +32,39 @@ struct SystemActivityClient: LiveActivityClient {
     }
 
     func activities() async -> [RunningActivity] {
-        Activity<FillActivityAttributes>.activities.map {
-            RunningActivity(
-                id: $0.id,
-                startedAt: $0.attributes.startedAt,
-                isLive: $0.activityState != .ended && $0.activityState != .dismissed
+        Activity<FillActivityAttributes>.activities.map { activity -> RunningActivity in
+            let isPending = Self.isPending(activity.activityState)
+            let isOver = activity.activityState == .ended || activity.activityState == .dismissed
+            return RunningActivity(
+                id: activity.id,
+                startedAt: activity.attributes.startedAt,
+                isLive: !isPending && !isOver,
+                isPending: isPending,
+                state: activity.content.state
             )
         }
+    }
+
+    private static func isPending(_ state: ActivityState) -> Bool {
+        if #available(iOS 26.0, *) { return state == .pending }
+        return false
+    }
+
+    func schedule(_ state: FillActivityAttributes.ContentState, at start: Date) async throws {
+        guard #available(iOS 26.0, *) else { return }
+        let alert = AlertConfiguration(
+            title: "Good morning",
+            body: "Today's goal: \(Format.number(state.targetBottles)) bottles",
+            sound: .named("nudge-soft.caf")
+        )
+        _ = try Activity.request(
+            attributes: FillActivityAttributes(startedAt: start),
+            content: ActivityContent(state: state, staleDate: state.cutoff),
+            pushType: nil,
+            style: .standard,
+            alertConfiguration: alert,
+            start: start
+        )
     }
 
     func start(_ state: FillActivityAttributes.ContentState, startedAt: Date) async throws {
@@ -86,6 +117,8 @@ extension FillActivityAttributes.ContentState {
     private struct Request {
         /// Nil before setup.
         let state: FillActivityAttributes.ContentState?
+        /// The next wake's; nil before setup.
+        let morning: FillActivityAttributes.ContentState?
         let now: Date
         let mayRestart: Bool
     }
@@ -108,31 +141,42 @@ extension FillActivityAttributes.ContentState {
 
     /// Queues `state` at once, replacing any not yet applied, so an older one never lands after a newer one.
     /// The task ends once the system has the newest. `mayRestart` is for a log made where iOS allows a start.
+    /// `morning` is scheduled to start at its wake time.
     @discardableResult
-    func submit(_ state: FillActivityAttributes.ContentState?, mayRestart: Bool, now: Date) -> Task<Void, Never> {
-        next = Request(state: state, now: now, mayRestart: mayRestart || next?.mayRestart == true)
+    func submit(
+        _ state: FillActivityAttributes.ContentState?,
+        morning: FillActivityAttributes.ContentState? = nil,
+        mayRestart: Bool,
+        now: Date
+    ) -> Task<Void, Never> {
+        let restart = mayRestart || next?.mayRestart == true
+        next = Request(state: state, morning: morning, now: now, mayRestart: restart)
         let task = worker ?? Task { await drain() }
         worker = task
-        scheduleExpiry(of: state, now: now)
+        scheduleExpiry(of: state, morning: morning, now: now)
         return task
     }
 
     // shortcut: if iOS suspends the app within the undo window, Undo stays until the next change or
     // foreground (a late tap deletes nothing). A push update would be needed to remove it on time.
-    private func scheduleExpiry(of state: FillActivityAttributes.ContentState?, now: Date) {
+    private func scheduleExpiry(
+        of state: FillActivityAttributes.ContentState?,
+        morning: FillActivityAttributes.ContentState?,
+        now: Date
+    ) {
         expiry?.cancel()
         expiry = nil
         guard var plain = state, let until = plain.lastLog?.undoUntil else { return }
         plain.lastLog = nil
         let sleep = self.sleep
-        expiry = Task { [weak self, plain] in
+        expiry = Task { [weak self, plain, morning] in
             do {
                 try await sleep(.seconds(until.timeIntervalSince(now)))
             } catch {
                 return
             }
             guard !Task.isCancelled else { return }
-            self?.submit(plain, mayRestart: false, now: until)
+            self?.submit(plain, morning: morning, mayRestart: false, now: until)
         }
     }
 
@@ -146,6 +190,11 @@ extension FillActivityAttributes.ContentState {
 
     private func apply(_ request: Request) async {
         let all = await client.activities()
+        await applyToday(request, to: all.filter { !$0.isPending })
+        await syncMorning(request.morning, pending: all.filter(\.isPending), now: request.now)
+    }
+
+    private func applyToday(_ request: Request, to all: [RunningActivity]) async {
         let current = all.filter(\.isLive).max { $0.startedAt < $1.startedAt }
         let now = request.now
         guard let state = request.state, !isOver(state, now: now) else {
@@ -172,6 +221,31 @@ extension FillActivityAttributes.ContentState {
                 Self.logger.error("Live Activity did not start: \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+
+    /// Leaves exactly one scheduled for the next wake. iOS can refuse from the background, so the old one
+    /// goes only once the new one is in.
+    private func syncMorning(
+        _ morning: FillActivityAttributes.ContentState?,
+        pending: [RunningActivity],
+        now: Date
+    ) async {
+        guard let morning, morning.wake > now else {
+            await end(pending)
+            return
+        }
+        guard await client.areEnabled() else { return }
+        if let kept = pending.first(where: { $0.startedAt == morning.wake && $0.state == morning }) {
+            await end(pending.filter { $0.id != kept.id })
+            return
+        }
+        do {
+            try await client.schedule(morning, at: morning.wake)
+        } catch {
+            Self.logger.error("Live Activity was not scheduled: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        await end(pending)
     }
 
     /// Past the cutoff, or a day that has not begun. A met goal ends differently.

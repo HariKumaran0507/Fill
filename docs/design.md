@@ -489,7 +489,7 @@ References are in `docs/reference/`. Their colours are placeholders I injected (
 
 ## 13. Version 1.1 plan
 
-Status: **proposed 2027-01-02, waiting for approval.** Nothing here is built.
+Status: **approved 2027-01-02.**
 
 **Goal.** The Live Activity appears at wake time without opening Fill, and an optional alarm covers the nudge you are most likely to miss. A short list of today's nudge times is included because it was asked for on day one.
 
@@ -516,7 +516,7 @@ Status: **proposed 2027-01-02, waiting for approval.** Nothing here is built.
 - Buttons: **Stop** and **Drank +24 oz** (follows the bottle size). Logging anywhere cancels it.
 - AlarmKit alarms break through silent mode and Focus. There is no official vibrate-only option. Fill would use a silent sound file, so only the vibration is left. This needs testing on the iPhone (Q11).
 - If permission is refused or an alarm cannot be set, that nudge is sent as a normal notification and Profile says why.
-- iOS 18 to 25: the switch is hidden.
+- Before iOS 26.1 the switch is hidden. If nudges are off, the switch says that no alarm can go off.
 - The choice is kept in `UserDefaults`, not the database, so drink history needs no migration. Reinstalling turns it off.
 
 ### 13.3 Nudge list
@@ -531,7 +531,7 @@ No visual reference exists for these. They reuse existing rows, text styles and 
 |---|---|
 | LIV-6 | Live Activity starts at wake time without opening Fill |
 | LIV-7 | One scheduled at most; replaced on change; survives today's ending; no duplicate in the morning |
-| ALM-1 | Switch, permission, refused state, hidden before iOS 26 |
+| ALM-1 | Switch, permission, refused state, hidden before iOS 26.1 |
 | ALM-2 | The second nudge of a spell rings as an alarm and is not also sent as a notification |
 | ALM-3 | Stop, and Drank, which logs without opening Fill |
 | ALM-4 | Cancelled by a log, mute, goal or turning it off |
@@ -555,6 +555,6 @@ No visual reference exists for these. They reuse existing rows, text styles and 
 
 ### 13.7 Question
 
-| # | Question | Default |
+| # | Question | Answer |
 |---|---|---|
-| Q11 | Should the alarm vibrate only, or also play a sound out loud, even on silent? | Vibrate only |
+| Q11 | Should the alarm vibrate only, or also play a sound out loud, even on silent? | Vibrate only, and keep vibrating until stopped. Developers report custom sounds playing once, so the iPhone test must check this. |

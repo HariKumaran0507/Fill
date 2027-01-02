@@ -40,6 +40,7 @@ import WidgetKit
     var tab = AppTab.today
 
     let health: HealthMirror
+    let alarms: AlarmScheduler
 
     @ObservationIgnored var options: LaunchOptions
     @ObservationIgnored private let clock: AppClock
@@ -60,16 +61,19 @@ import WidgetKit
             StoreContainer.isShared ? errSecSuccess : SharedSummary.save($0)
         },
         activities: any LiveActivityClient = SystemActivityClient(),
-        health: HealthMirror = HealthMirror()
+        health: HealthMirror = HealthMirror(),
+        alarms: AlarmScheduler = AlarmScheduler()
     ) {
         self.options = options
         self.reloadWidgets = reloadWidgets
         self.shareSummary = shareSummary
         clock = AppClock(start: options.now)
-        scheduler = NotificationScheduler(center: center)
+        scheduler = NotificationScheduler(center: center, alarms: alarms)
         liveActivity = LiveActivityController(client: activities)
         self.health = health
+        self.alarms = alarms
         health.onEnable = { [weak self] in self?.submitHealth() }
+        alarms.onChange = { [weak self] in self?.storeDidChange() }
     }
 
     func start() {
@@ -135,7 +139,7 @@ import WidgetKit
     }
 
     func muteTwoHours() {
-        write { _ = try $0.muteTwoHours() }
+        if write({ _ = try $0.muteTwoHours() }) { alarms.stopRinging() }
     }
 
     func save(_ draft: ProfileDraft) -> Bool {
@@ -175,6 +179,8 @@ import WidgetKit
     /// Live Activity is updated. A debounced tap is success.
     func logFromIntent(_ amount: LogAmount, source: LogSource) async throws {
         try await writeFromIntent { _ = try $0.log(amount, source: source) }
+        // A debounced tap changes nothing in the store, but the alarm was answered.
+        if source == .alarm { alarms.stopRinging() }
     }
 
     /// A log that is already gone is success. A late tap on a lingering Undo button deletes nothing.
@@ -221,6 +227,7 @@ import WidgetKit
         let added = today?.drinks.first { !known.contains($0.id) }
         if added != nil {
             scheduler.clearDelivered()
+            alarms.stopRinging()
         }
         shareWithWidgets()
         reloadWidgets()
@@ -233,7 +240,8 @@ import WidgetKit
         guard store != nil else { return }
         let now = clock.now
         let state = today.map { FillActivityAttributes.ContentState($0, now: now) }
-        activitySync = liveActivity.submit(state, mayRestart: mayRestart, now: now)
+        let morning = today.map { FillActivityAttributes.ContentState(morningAfter: $0, now: now) }
+        activitySync = liveActivity.submit(state, morning: morning, mayRestart: mayRestart, now: now)
     }
 
     private func shareWithWidgets() {
@@ -351,5 +359,21 @@ extension AppModel {
         case .unavailable, .cannotOpen, nil:
             "Fill can't reach its data right now."
         }
+    }
+}
+
+extension FillActivityAttributes.ContentState {
+    /// The next day to start: today before wake, otherwise tomorrow. A drink before wake has already started today.
+    init(morningAfter today: TodaySnapshot, now: Date) {
+        let isToday = now < today.window.wake && today.drinks.isEmpty
+        let window = isToday ? today.window : today.tomorrowWindow
+        let target = isToday ? today.target : today.tomorrowTarget
+        self.init(
+            loggedBottles: 0,
+            targetBottles: target.bottles,
+            bottleOz: target.bottleOz,
+            wake: window.wake,
+            cutoff: window.cutoffStart
+        )
     }
 }

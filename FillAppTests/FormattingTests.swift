@@ -39,6 +39,27 @@ private func copy(
     #expect(copy(nextNudge: noon.addingTimeInterval(86_400)).subtitle == "No more nudges today")
 }
 
+@Test func laterNudgesAreTimesOnlyAndHiddenWhenSilent() {
+    let times = [noon.addingTimeInterval(1800), noon.addingTimeInterval(3000)]
+    func later(_ status: PaceStatus, _ dates: [Date], notificationsOff: Bool = false) -> String? {
+        PaceCopy(
+            status: status,
+            delta: 0,
+            nextNudge: noon,
+            laterNudges: dates,
+            mutedUntil: nil,
+            cutoff: noon.addingTimeInterval(3600),
+            notificationsOff: notificationsOff
+        ).later
+    }
+    #expect(later(.onPace, times) == "Then \(Format.time(times[0])), \(Format.time(times[1]))")
+    #expect(later(.onPace, []) == nil)
+    #expect(later(.onPace, times, notificationsOff: true) == nil)
+    for status in [PaceStatus.goalMet, .muted, .quietWindow] {
+        #expect(later(status, times) == nil)
+    }
+}
+
 @Test func paceCopyNeverPromisesANudgeWhenNotificationsAreOff() {
     #expect(copy(denied: true).subtitle == "Notifications are off")
     #expect(copy(mutedUntil: noon, denied: true, muted: true).subtitle == "Notifications are off")

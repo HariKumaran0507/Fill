@@ -29,6 +29,7 @@ enum Format {
         case .nfc: "NFC Tag"
         case .notification: "Notification"
         case .shortcut: "Shortcut"
+        case .alarm: "Alarm"
         }
     }
 }
@@ -117,11 +118,14 @@ extension PaceStatus {
 struct PaceCopy: Equatable {
     let title: String
     let subtitle: String
+    /// Times only, such as "Then 12:06 PM, 2:18 PM".
+    let later: String?
 
     init(
         status: PaceStatus,
         delta: Double,
         nextNudge: Date?,
+        laterNudges: [Date] = [],
         mutedUntil: Date?,
         cutoff: Date,
         notificationsOff: Bool
@@ -134,6 +138,8 @@ struct PaceCopy: Equatable {
             next = "No more nudges today"
         }
         let pending = notificationsOff ? off : next
+        let isListed = !notificationsOff && [.behindPace, .ahead, .onPace].contains(status) && !laterNudges.isEmpty
+        later = isListed ? "Then \(laterNudges.map(Format.time).joined(separator: ", "))" : nil
 
         switch status {
         case .goalMet:

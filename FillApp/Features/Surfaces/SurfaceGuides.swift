@@ -48,7 +48,9 @@ extension Surface {
         summary: "Shows your day on the Lock Screen and in the Dynamic Island. Log without opening Fill.",
         guides: [
             Guide(title: "How to turn it on", steps: [
-                "Open Fill or log a drink. The Live Activity starts by itself.",
+                "On iOS 26 or later, it starts by itself at wake time. "
+                    + "Open Fill or log a drink the day before.",
+                "You can also start it at any time by opening Fill or logging a drink.",
                 "If it does not appear, open Settings, then Apps, then Fill, and turn on Live Activities."
             ])
         ]

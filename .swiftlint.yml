@@ -48,6 +48,12 @@ custom_rules:
     regex: '(UNUserNotificationCenter\.current\(\)|\b\w*[cC]enter[?!]?)\s*\.\s*add\s*\(|\bremoveAllPendingNotificationRequests\b'
     message: "Only NotificationScheduler adds or removes pending notifications."
     severity: error
+  alarmkit_outside_scheduler:
+    included: ".*\\.swift"
+    excluded: "FillApp/Services/AlarmScheduler\\.swift"
+    regex: '\bimport\s+(\w+\s+)?AlarmKit\b'
+    message: "Only AlarmScheduler may use AlarmKit."
+    severity: error
   no_networking:
     included: ".*\\.swift"
     regex: '\bURLSession\b|\bimport\s+(\w+\s+)?Network\b'

@@ -14,7 +14,7 @@ import Testing
         #expect(NotificationScheduler.soundName(for: ordinal, intensity: intensity) == name)
     }
 
-    @Test(arguments: ["nudge-soft", "nudge-firm"])
+    @Test(arguments: ["nudge-soft", "nudge-firm", "nudge-silent"])
     func chimeIsBundled(name: String) {
         #expect(Bundle.main.url(forResource: name, withExtension: "caf") != nil)
     }

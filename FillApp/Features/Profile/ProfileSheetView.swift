@@ -21,6 +21,9 @@ struct ProfileSheetView: View {
                     SupplementToggles(draft: $draft)
                     cutoff(error: errors["cutoff"])
                     intensity
+                    if model.alarms.isSupported {
+                        AlarmSection(alarms: model.alarms, notificationsOff: model.notifications != .allowed)
+                    }
                     // A half-typed bottle size has no target.
                     if errors["bottle"] == nil {
                         TargetSection(draft: $draft, today: model.today, error: errors["target"])

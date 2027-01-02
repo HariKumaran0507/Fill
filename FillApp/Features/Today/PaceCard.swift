@@ -17,6 +17,7 @@ struct PaceCard: View {
             status: today.pace.status,
             delta: today.pace.deltaBottles,
             nextNudge: today.nextNudge,
+            laterNudges: today.laterNudges,
             mutedUntil: today.mutedUntil,
             cutoff: today.window.cutoffStart,
             notificationsOff: notificationsOff
@@ -48,6 +49,12 @@ struct PaceCard: View {
                 Text(copy.subtitle)
                     .font(.subheadline)
                     .foregroundStyle(Style.secondaryText)
+                if let later = copy.later {
+                    Text(later)
+                        .font(.footnote)
+                        .foregroundStyle(Style.secondaryText)
+                        .accessibilityIdentifier("today.laterNudges")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: trailing, spacing: Spacing.tiny) {

@@ -7,7 +7,20 @@ final class StateFlowTests: FlowTestCase {
         let app = launch(at: "12:00", extra: ["-uiTestNotifications", "allowed"])
         assertText("Next nudge around", in: app)
         XCTAssertFalse(element("today.notificationsOff", in: app).exists)
+        assertText("Then ", in: app)
         keepScreenshot("Next nudge", of: app)
+        for _ in 0..<5 { tap("today.addFull", in: app) }
+        assertGone("today.laterNudges", in: app)
+    }
+
+    /// The permission prompt itself needs an iPhone.
+    @MainActor
+    func testAlarmIsOfferedAndOff() {
+        let app = launch()
+        tap("today.profile", in: app)
+        let toggle = scrollTo("profile.alarm", in: app)
+        XCTAssertEqual(toggle.value as? String, "0")
+        keepScreenshot("ALM-1 alarm off", of: app)
     }
 
     @MainActor

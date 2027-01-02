@@ -2,7 +2,7 @@ import FillCore
 import Foundation
 
 enum LogSource: String, CaseIterable, Sendable {
-    case app, widget, liveActivity, nfc, notification, shortcut
+    case app, widget, liveActivity, nfc, notification, shortcut, alarm
 }
 
 enum LogAmount: Equatable, Sendable {
@@ -58,6 +58,10 @@ struct TodaySnapshot: Equatable, Sendable {
     let drinks: [LoggedDrink]
     let mutedUntil: Date?
     let nextNudge: Date?
+    /// Today's nudges after the next one, before the cutoff.
+    let laterNudges: [Date]
+    let tomorrowWindow: DayWindow
+    let tomorrowTarget: Target
     let isCheckInCollapsed: Bool
     /// Alcohol was carried over from yesterday; also hides the alcohol chip.
     let showsAlcoholCarryOver: Bool

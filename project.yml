@@ -38,6 +38,7 @@ targets:
               - fill
         UILaunchScreen: {}
         NSSupportsLiveActivities: true
+        NSAlarmKitUsageDescription: Fill can set an alarm when you miss a nudge.
         NSHealthUpdateUsageDescription: Fill saves the water you log to Apple Health.
         NSHealthShareUsageDescription: Fill checks the water it saved, so it never adds it twice.
         UISupportedInterfaceOrientations:

@@ -1,4 +1,7 @@
-"""Writes the two nudge chimes as 16-bit mono 44.1 kHz LPCM CAF files. Standard library only."""
+"""Writes the two nudge chimes (44.1 kHz) and the silent alarm sound (8 kHz) as 16-bit mono LPCM CAF files.
+
+Standard library only.
+"""
 import math
 import struct
 from pathlib import Path
@@ -36,13 +39,13 @@ def chunk(kind, body):
     return kind + struct.pack(">q", len(body)) + body
 
 
-def caf(samples):
-    description = struct.pack(">d4sIIIII", RATE, b"lpcm", LITTLE_ENDIAN, 2, 1, 1, 16)
+def caf(samples, rate=RATE):
+    description = struct.pack(">d4sIIIII", rate, b"lpcm", LITTLE_ENDIAN, 2, 1, 1, 16)
     data = struct.pack(">I", 0) + struct.pack("<%dh" % len(samples), *samples)  # edit count, samples
     return b"caff" + struct.pack(">HH", 1, 0) + chunk(b"desc", description) + chunk(b"data", data)
 
 
-def check(path, samples):
+def check(path, samples, rate=RATE, longest=1.5):
     """Parses the file back and checks the header, length, peak and silent ends."""
     raw = path.read_bytes()
     assert raw[:8] == b"caff\x00\x01\x00\x00"
@@ -52,13 +55,14 @@ def check(path, samples):
         chunks[kind] = raw[at + 12:at + 12 + size]
         assert len(chunks[kind]) == size
         at += 12 + size
-    assert struct.unpack(">d4sIIIII", chunks[b"desc"]) == (RATE, b"lpcm", LITTLE_ENDIAN, 2, 1, 1, 16)
+    assert struct.unpack(">d4sIIIII", chunks[b"desc"]) == (rate, b"lpcm", LITTLE_ENDIAN, 2, 1, 1, 16)
     body = chunks[b"data"][4:]
     read = list(struct.unpack("<%dh" % (len(body) // 2), body))
     assert read == samples
-    peak = 20 * math.log10(max(abs(x) for x in read) / 32768)
-    seconds = len(read) / RATE
-    assert seconds < 1.5 and peak <= -3 and read[0] == 0 and read[-1] == 0
+    loudest = max(abs(x) for x in read)
+    peak = 20 * math.log10(loudest / 32768) if loudest else -math.inf
+    seconds = len(read) / rate
+    assert seconds < longest and peak <= -3 and read[0] == 0 and read[-1] == 0
     print(f"{path.name}: {seconds:.2f} s, peak {peak:.2f} dBFS, ends {read[0]} {read[-1]}, {len(raw)} bytes")
 
 
@@ -68,8 +72,15 @@ CHIMES = {
     "nudge-firm.caf": (1.3, [(0.0, 784.0, 0.9, 0.2), (0.15, 1046.5, 0.9, 0.2), (0.32, 1318.5, 1.0, 0.33)], -3.5),
 }
 
+# The alarm should only vibrate. Long, because some iOS versions play a custom alarm sound once; the cap is 30 s.
+SILENT_RATE = 8000
+SILENT_SECONDS = 29
+
 if __name__ == "__main__":
     for name, (seconds, drops, peak_db) in CHIMES.items():
         samples = chime(seconds, drops, peak_db)
         (OUT / name).write_bytes(caf(samples))
         check(OUT / name, samples)
+    silence = [0] * (SILENT_SECONDS * SILENT_RATE)
+    (OUT / "nudge-silent.caf").write_bytes(caf(silence, SILENT_RATE))
+    check(OUT / "nudge-silent.caf", silence, SILENT_RATE, longest=30)

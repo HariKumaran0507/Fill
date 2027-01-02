@@ -18,14 +18,15 @@ enum IntentAmount: String, AppEnum {
 }
 
 enum IntentSource: String, AppEnum {
-    case shortcut, nfc, widget, liveActivity
+    case shortcut, nfc, widget, liveActivity, alarm
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Logged from"
     static let caseDisplayRepresentations: [IntentSource: DisplayRepresentation] = [
         .shortcut: "Shortcut",
         .nfc: "NFC tag",
         .widget: "Widget",
-        .liveActivity: "Live Activity"
+        .liveActivity: "Live Activity",
+        .alarm: "Alarm"
     ]
 
     var logSource: LogSource {
@@ -34,6 +35,7 @@ enum IntentSource: String, AppEnum {
         case .nfc: .nfc
         case .widget: .widget
         case .liveActivity: .liveActivity
+        case .alarm: .alarm
         }
     }
 }

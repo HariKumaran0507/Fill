@@ -352,8 +352,10 @@ extension HydrationStore {
         )
         // A recorded plan is what iOS has pending; planning again would push the next nudge back.
         let recorded = state.day.history
-        let next = (recorded.isEmpty ? NotificationPlanner.plan(planInput(state)) : recorded)
-            .first { $0.fireDate > state.now && $0.fireDate < state.window.end }
+        let input = planInput(state)
+        let ahead = (recorded.isEmpty ? NotificationPlanner.plan(input) : recorded)
+            .map(\.fireDate)
+            .filter { $0 > state.now && $0 < state.window.end }
         let noon = state.calendar.date(bySettingHour: 12, minute: 0, second: 0, of: state.window.wake)
         let collapseAt = max(noon ?? state.window.wake, state.window.wake.addingTimeInterval(4 * 3600))
         let isAlcoholDay = modifiers.alcoholLastNight || modifiers.drinkingToday
@@ -366,7 +368,10 @@ extension HydrationStore {
             modifiers: modifiers,
             drinks: state.logs.map(\.drink),
             mutedUntil: state.day.mutedUntil.flatMap { $0 > state.now ? $0 : nil },
-            nextNudge: next?.fireDate,
+            nextNudge: ahead.first,
+            laterNudges: ahead.dropFirst().filter { $0 < state.window.cutoffStart },
+            tomorrowWindow: input.tomorrowWindow,
+            tomorrowTarget: input.tomorrowTarget,
             isCheckInCollapsed: state.day.morningCheckInDismissed || !state.logs.isEmpty || state.now >= collapseAt,
             showsAlcoholCarryOver: state.drankYesterday && modifiers.alcoholLastNight,
             showsElectrolyteTip: (isAlcoholDay || isHardDay) && !modifiers.electrolytes

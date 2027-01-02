@@ -67,11 +67,13 @@ struct LiveNotificationCenter: NotificationCenterClient {
     static let muteID = "MUTE_2H"
 
     private let center: any NotificationCenterClient
+    private let alarms: AlarmScheduler?
     private var next: NudgeSchedule?
     private var worker: Task<(any Error)?, Never>?
 
-    init(center: any NotificationCenterClient) {
+    init(center: any NotificationCenterClient, alarms: AlarmScheduler? = nil) {
         self.center = center
+        self.alarms = alarms
     }
 
     /// Queues `schedule` at once, replacing any not yet applied. The task ends when the queue is empty
@@ -114,10 +116,16 @@ struct LiveNotificationCenter: NotificationCenterClient {
         center.setCategories([Self.category(bottleOz: schedule.bottleOz, metric: schedule.usesMetric)])
         let status = await center.authorizationStatus()
         center.removeAllPending()
+        alarms?.clearScheduled()
         guard status == .authorized || status == .provisional || status == .ephemeral else { return nil }
         var failure: (any Error)?
         // A newer schedule makes the rest of this one pointless.
         for item in schedule.requests where next == nil {
+            // A missed nudge rings instead, and falls back to a notification if it cannot.
+            if item.nudge.ordinal == .followUp,
+               await alarms?.schedule(Self.alarm(for: item, in: schedule)) == true {
+                continue
+            }
             do {
                 try await center.add(Self.request(for: item, in: schedule))
             } catch {
@@ -127,8 +135,20 @@ struct LiveNotificationCenter: NotificationCenterClient {
         return failure
     }
 
+    private static func drankTitle(bottleOz: Double, metric: Bool) -> String {
+        "Drank +\(Format.volumeField(bottleOz, metric: metric)) \(Format.unit(metric: metric))"
+    }
+
+    private static func alarm(for item: NudgeRequest, in schedule: NudgeSchedule) -> AlarmRequest {
+        AlarmRequest(
+            fireDate: item.nudge.fireDate,
+            title: item.title,
+            drankTitle: drankTitle(bottleOz: schedule.bottleOz, metric: schedule.usesMetric)
+        )
+    }
+
     private static func category(bottleOz: Double, metric: Bool) -> UNNotificationCategory {
-        let title = "Drank +\(Format.volumeField(bottleOz, metric: metric)) \(Format.unit(metric: metric))"
+        let title = drankTitle(bottleOz: bottleOz, metric: metric)
         return UNNotificationCategory(
             identifier: categoryID,
             actions: [
