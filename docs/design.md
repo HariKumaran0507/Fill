@@ -486,3 +486,75 @@ References are in `docs/reference/`. Their colours are placeholders I injected (
 | Q8 | The formula has no ceiling and can exceed 300 oz, which could be unsafe. Add a limit? | Show a caution above 200 oz without changing the number |
 | Q9 | Install Swift on this PC? | No, use GitHub runners |
 | Q10 | App identifier | `com.harikumaran0507.fill` |
+
+## 13. Version 1.1 plan
+
+Status: **proposed 2027-01-02, waiting for approval.** Nothing here is built.
+
+**Goal.** The Live Activity appears at wake time without opening Fill, and an optional alarm covers the nudge you are most likely to miss. A short list of today's nudge times is included because it was asked for on day one.
+
+**Non-goals.** Alarm for every nudge, snooze, choosing alarm sounds, a second Live Activity later in the day, new Siri commands.
+
+### 13.1 Morning Live Activity
+
+- When Fill is opened, or a log arrives from Siri, a widget or the Live Activity, Fill asks iOS to start the next one at the next wake time. It uses `Activity.request(... alertConfiguration:start:)`, iOS 26 or later.
+- It starts at 0 bottles with that day's target, including alcohol carry-over.
+- Each change replaces the scheduled one, so there is never more than one waiting. It is kept when today's ends at the goal or cutoff.
+- At wake time, if two exist, the next sync ends the extra one.
+- iOS 18 to 25: unchanged, it starts when Fill is opened.
+
+| Limit set by iOS | Effect |
+|---|---|
+| A start must be scheduled from the open app or a Live Activity intent | A whole day without opening Fill or logging means none the next morning. "Drank" on a nudge may not count. |
+| An alert is mandatory | The phone shows a banner at wake time and may sound or vibrate |
+| A Live Activity runs for about 8 hours | It can end mid-afternoon. As now, a log after 4 hours restarts it. |
+
+### 13.2 Alarm
+
+- Profile > Nudges: **Alarm if I miss a nudge**, off by default. Turning it on asks for iOS alarm permission.
+- It replaces the **second** nudge of each dry spell, 30 minutes or more after the first. The first stays a normal nudge. Times and limits in 5.4 do not change, so there is no alarm at night, while muted or after the goal.
+- Buttons: **Stop** and **Drank +24 oz** (follows the bottle size). Logging anywhere cancels it.
+- AlarmKit alarms break through silent mode and Focus. There is no official vibrate-only option. Fill would use a silent sound file, so only the vibration is left. This needs testing on the iPhone (Q11).
+- If permission is refused or an alarm cannot be set, that nudge is sent as a normal notification and Profile says why.
+- iOS 18 to 25: the switch is hidden.
+- The choice is kept in `UserDefaults`, not the database, so drink history needs no migration. Reinstalling turns it off.
+
+### 13.3 Nudge list
+
+Under "Next nudge" on Today, the remaining planned times for today, such as "Then 12:06 PM, 2:18 PM". Times only. Hidden when there are none, when muted to the cutoff, or when notifications are off.
+
+### 13.4 Feature map additions
+
+No visual reference exists for these. They reuse existing rows, text styles and the current Live Activity.
+
+| ID | Feature |
+|---|---|
+| LIV-6 | Live Activity starts at wake time without opening Fill |
+| LIV-7 | One scheduled at most; replaced on change; survives today's ending; no duplicate in the morning |
+| ALM-1 | Switch, permission, refused state, hidden before iOS 26 |
+| ALM-2 | The second nudge of a spell rings as an alarm and is not also sent as a notification |
+| ALM-3 | Stop, and Drank, which logs without opening Fill |
+| ALM-4 | Cancelled by a log, mute, goal or turning it off |
+| ALM-5 | Falls back to a normal nudge |
+| NOT-10 | Remaining nudge times on Today |
+| FLO-10 | Evening log, sleep, Live Activity at wake, first log from it |
+| FLO-11 | Miss a nudge, alarm, Drank, next nudge replanned |
+
+### 13.5 Code, tests and checks
+
+- `LiveActivityController` gains a scheduled start. Activities in the `pending` state no longer count as running.
+- `AlarmScheduler` is new and is the only file allowed to import AlarmKit (lint rule). `NotificationScheduler` hands it second nudges when the switch is on. The planner does not change.
+- Tests first, with fakes: every rule above, wake time changed, before wake, goal met, permission refused, iOS error. UI tests for the switch and the list, including largest text and dark mode.
+- Only an iPhone can prove: the start at wake time, the alarm with a free Apple account, vibration on silent, and the alarm's buttons.
+
+### 13.6 Risks
+
+1. Apple's AlarmKit pages mention a permission text but no paid capability. One developer reported a signing error asking for one. If a free account cannot use it, ALM-5 applies.
+2. Developers report that a scheduled start can create a second Live Activity. LIV-7 covers it.
+3. Apple does not document how to cancel a scheduled Live Activity. The simulator test checks this first. If it cannot be cancelled, this plan comes back for approval.
+
+### 13.7 Question
+
+| # | Question | Default |
+|---|---|---|
+| Q11 | Should the alarm vibrate only, or also play a sound out loud, even on silent? | Vibrate only |
