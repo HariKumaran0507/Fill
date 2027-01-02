@@ -118,34 +118,6 @@ import WidgetKit
         ticker = nil
     }
 
-    func log(_ amount: LogAmount, source: LogSource = .app) {
-        write { _ = try $0.log(amount, source: source) }
-    }
-
-    func undoLast() {
-        write { try $0.undoLast() }
-    }
-
-    func tapSlot(_ index: Int) {
-        write { try $0.tapSlot(index) }
-    }
-
-    func setModifier(_ modifier: Modifier, on isOn: Bool) {
-        write { try $0.setModifier(modifier, on: isOn) }
-    }
-
-    func dismissCheckIn() {
-        write { try $0.dismissCheckIn() }
-    }
-
-    func muteTwoHours() {
-        if write({ _ = try $0.muteTwoHours() }) { alarms.stopRinging() }
-    }
-
-    func save(_ draft: ProfileDraft) -> Bool {
-        write { try $0.save(draft) }
-    }
-
     func requestNotifications() async -> Bool {
         var granted = false
         do {
@@ -315,6 +287,38 @@ import WidgetKit
             // Ends the Live Activity when the cutoff passes with the app open.
             syncActivity()
         }
+    }
+}
+
+// MARK: - Changes made in the app
+
+extension AppModel {
+    func log(_ amount: LogAmount, source: LogSource = .app) {
+        write { _ = try $0.log(amount, source: source) }
+    }
+
+    func undoLast() {
+        write { try $0.undoLast() }
+    }
+
+    func tapSlot(_ index: Int) {
+        write { try $0.tapSlot(index) }
+    }
+
+    func setModifier(_ modifier: Modifier, on isOn: Bool) {
+        write { try $0.setModifier(modifier, on: isOn) }
+    }
+
+    func dismissCheckIn() {
+        write { try $0.dismissCheckIn() }
+    }
+
+    func muteTwoHours() {
+        if write({ _ = try $0.muteTwoHours() }) { alarms.stopRinging() }
+    }
+
+    func save(_ draft: ProfileDraft) -> Bool {
+        write { try $0.save(draft) }
     }
 }
 
